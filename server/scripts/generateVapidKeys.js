@@ -7,9 +7,27 @@
 //
 // If .env already has keys, nothing changes: regenerating them would break
 // every subscription that was made with the old keys.
+//
+// For the internet (Render): run  npm --prefix server run vapid:print
+// It only PRINTS a new pair; paste them into Render's environment variables.
 const fs = require('fs');
 const path = require('path');
 const webpush = require('web-push');
+
+if (process.argv.includes('--print')) {
+  const { publicKey, privateKey } = webpush.generateVAPIDKeys();
+  console.log('Paste these into Render -> Environment (keep the private key secret!):');
+  console.log('');
+  console.log(`VAPID_PUBLIC_KEY=${publicKey}`);
+  console.log(`VAPID_PRIVATE_KEY=${privateKey}`);
+  process.exit(0);
+}
+
+// On a server like Render the keys are environment variables: no .env file needed
+if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+  console.log('VAPID keys come from the environment variables, no server/.env needed.');
+  process.exit(0);
+}
 
 const envPath = path.join(__dirname, '..', '.env');
 const existing = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf8') : '';

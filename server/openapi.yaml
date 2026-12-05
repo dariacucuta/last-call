@@ -25,6 +25,8 @@ tags:
     description: Push notifications and the daily check
   - name: Stats
     description: Numbers for the Rescue Report
+  - name: Cron
+    description: Called by an external scheduler (cron-job.org), not by the app
 
 components:
   securitySchemes:
@@ -32,6 +34,11 @@ components:
       type: http
       scheme: bearer
       description: The token returned by POST /api/sessions
+    cronSecret:
+      type: apiKey
+      in: header
+      name: X-Cron-Secret
+      description: The value of the CRON_SECRET environment variable on the server
 
   parameters:
     GroceryId:
@@ -608,3 +615,37 @@ paths:
                         used: { type: integer }
                         wasted: { type: integer }
         '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/cron/daily-check:
+    post:
+      tags: [Cron]
+      summary: Run the daily check for every holder (called by cron-job.org at 09:00)
+      description: |
+        On Render's free plan the server sleeps after 15 minutes without visitors, so the
+        built-in node-cron timer is not reliable there. Instead an external scheduler calls
+        this endpoint every day. It is protected by a shared secret in the `X-Cron-Secret`
+        header, not by a user token. When `CRON_SECRET` is set, the server doesn't schedule
+        node-cron itself. Each grocery is still notified only once per stage.
+      security:
+        - cronSecret: []
+      responses:
+        '200':
+          description: The check ran. Only counts are returned, never anybody's groceries.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  holdersWithNews: { type: integer, example: 3, description: Holders with something new to announce }
+                  holdersNotified: { type: integer, example: 2, description: Holders who got a notification }
+                  notificationsSent: { type: integer, example: 4, description: Devices the notification reached }
+        '401':
+          description: Missing or wrong X-Cron-Secret header
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: CRON_SECRET or the VAPID keys are not set on the server
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }

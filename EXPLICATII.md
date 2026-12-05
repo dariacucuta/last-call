@@ -25,8 +25,9 @@ Aplicația are **trei părți** care vorbesc între ele:
    (Single Page Application): se încarcă o singură pagină HTML, iar React schimbă ecranele fără reîncărcare.
 2. **Serverul** (`server/`) e un program **Node.js + Express**. Primește cereri HTTP (de exemplu
    „dă-mi alimentele mele”), verifică cine le cere, citește sau scrie în baza de date și răspunde cu **JSON**.
-3. **Baza de date** e un singur fișier **SQLite**. Nu scriem SQL de mână: folosim **Sequelize** (un ORM),
-   care transformă obiecte JavaScript în rânduri din tabele și invers.
+3. **Baza de date** e un singur fișier **SQLite** pe laptop, sau **PostgreSQL** (la Neon) când aplicația e pe
+   internet. Nu scriem SQL de mână: folosim **Sequelize** (un ORM), care transformă obiecte JavaScript în
+   rânduri din tabele și invers. De aceea același cod merge cu ambele baze de date.
 
 Mai există o a patra parte, mică: **notificările push**. Serverul trimite un mesaj prin serviciul de push al
 browserului (Google FCM pentru Chrome, Microsoft pentru Edge), iar un **service worker** (`client/public/sw.js`)
@@ -67,9 +68,9 @@ Toate celelalte acțiuni urmează același tipar: **componentă → api.js → E
 
 | Fișier | Ce face |
 |---|---|
-| `index.js` | Punctul de pornire: conectează baza de date, creează tabelele (`sequelize.sync()`), pornește serverul pe portul 3000 și programează verificarea zilnică de la 09:00 (`node-cron`). |
-| `app.js` | Construiește aplicația Express: `express.json()`, Swagger la `/api-docs`, routerele și, la final, middleware-ul pentru erori. E separat de `index.js` ca testele să-l poată folosi fără să pornească cron-ul. |
-| `database.js` | Creează **o singură** instanță Sequelize, care lucrează cu fișierul SQLite. |
+| `index.js` | Punctul de pornire: conectează baza de date, creează tabelele (`sequelize.sync()`), creează utilizatorul `demo` dacă baza e goală, pornește serverul (portul 3000 sau cel din `PORT`) și programează verificarea zilnică de la 09:00 (`node-cron`). Dacă există `CRON_SECRET` (pe Render), nu mai programează nimic: atunci verificarea o pornește cron-job.org. |
+| `app.js` | Construiește aplicația Express: `express.json()`, Swagger la `/api-docs`, routerele, apoi (dacă există `client/dist`) fișierele aplicației React și, la final, middleware-ul pentru erori. E separat de `index.js` ca testele să-l poată folosi fără să pornească cron-ul. |
+| `database.js` | Creează **o singură** instanță Sequelize. Dacă există variabila `DATABASE_URL`, se conectează la **PostgreSQL** (Neon), criptat cu SSL; altfel folosește fișierul SQLite, ca înainte. |
 | `models/*.js` | Câte un fișier pentru fiecare tabel (`sequelize.define`), cu **validări** (ex. „numele nu poate fi gol”, „cantitatea ≥ 0”). |
 | `models/index.js` | Încarcă toate modelele și face **asocierile**: `Holder.hasMany(Grocery)` + `Grocery.belongsTo(Holder)` adaugă coloana `holderId`. |
 | `middleware/auth.js` | Verifică tokenul din header-ul `Authorization` și găsește utilizatorul logat. |
@@ -80,6 +81,7 @@ Toate celelalte acțiuni urmează același tipar: **componentă → api.js → E
 | `routes/shoppingList.js` | Lista de cumpărături, „Remove suggestion” și „Bought it”. |
 | `routes/stats.js` | Cifrele pentru Rescue Report. |
 | `routes/push.js` | Abonarea la notificări, notificarea de test și „Run daily check now”. |
+| `routes/cron.js` | `POST /api/cron/daily-check`: verificarea zilnică pentru **toți** utilizatorii, chemată de cron-job.org. Nu cere token de login, ci un **secret** în header-ul `X-Cron-Secret`, care trebuie să fie egal cu variabila `CRON_SECRET`. Fără el → **401**. |
 | `services/shoppingList.js` | **Logica listei de cumpărături** (vezi secțiunea 6). E o funcție „pură”: primește date, întoarce o listă. |
 | `services/stats.js` | Calculează: folosite vs. aruncate luna asta, seria fără risipă, cel mai risipit aliment, ultimele 7 zile. |
 | `services/dailyCheck.js` | Verificarea zilnică: pentru fiecare utilizator, găsește alimentele care expiră și trimite **o singură** notificare grupată. Folosește `NotificationLog` ca să nu trimită de două ori același lucru. |
@@ -90,7 +92,7 @@ Toate celelalte acțiuni urmează același tipar: **componentă → api.js → E
 | `services/dates.js` | Calcule cu date `'YYYY-MM-DD'`: azi, +N zile, câte zile între două date. |
 | `scripts/seed.js` | `npm run seed`: golește baza de date și pune datele demo (utilizatorul `demo`, cu datele din `services/sampleData.js`). |
 | `scripts/dailyCheck.js` | `npm run check`: rulează verificarea zilnică de mână. |
-| `scripts/generateVapidKeys.js` | Creează cheile VAPID în `server/.env` (rulează automat după `npm install`). |
+| `scripts/generateVapidKeys.js` | Creează cheile VAPID în `server/.env` (rulează automat după `npm install`). Cu `npm --prefix server run vapid:print` doar **afișează** o pereche nouă, pentru Render. |
 | `openapi.yaml` | Documentația API-ului (OpenAPI 3), afișată de Swagger UI la `/api-docs`. |
 | `tests/*.test.js` | Testele (`node:test`): logica listei, statisticile, push-ul și tot API-ul. |
 
@@ -167,7 +169,14 @@ Apoi:
    (SOON → TODAY → EXPIRED).
 6. Dacă serviciul de push răspunde 404 sau 410, abonamentul nu mai e valid și îl ștergem.
 
-Notificările merg doar pe **https** sau pe **localhost**. De aceea le arătăm pe laptop, la `http://localhost:5173`.
+Notificările merg doar pe **https** sau pe **localhost**. De aceea le arătăm pe laptop, la `http://localhost:5173`,
+sau pe varianta de pe internet (Render), care are `https://` și merge și pe telefon.
+
+**Pe internet**, serverul gratuit de la Render „adoarme” după 15 minute fără vizitatori, iar un server adormit
+nu are cum să-și pornească singur ceasul de la 09:00. De aceea acolo nu folosim `node-cron`: un serviciu gratuit,
+**cron-job.org**, cheamă în fiecare zi la 09:00 adresa `POST /api/cron/daily-check`. Cererea trezește serverul
+și pornește verificarea. Ca să nu poată oricine să trimită notificări, cererea trebuie să aibă header-ul
+`X-Cron-Secret` cu o parolă lungă, aceeași care e pusă pe Render în variabila `CRON_SECRET`.
 
 ---
 
@@ -180,6 +189,7 @@ Notificările merg doar pe **https** sau pe **localhost**. De aceea le arătăm 
 | `node-cron` | Rulează verificarea zilnică automat, la 09:00. |
 | `swagger-ui-express` | Afișează `openapi.yaml` ca pagină interactivă, la `/api-docs`. |
 | `yaml` | Citește fișierul `openapi.yaml` ca să i-l dea lui Swagger UI. |
+| `pg`, `pg-hstore` | „Șoferul” prin care Sequelize vorbește cu **PostgreSQL** (Neon). Pe laptop nu sunt folosite. |
 
 ---
 
@@ -234,14 +244,187 @@ Browserul se abonează și ne dă o adresă la serviciul lui de push. Serverul t
 cu `web-push`, semnat cu cheile VAPID, iar service worker-ul îl afișează. `NotificationLog` previne
 duplicatele, iar abonamentele moarte (404/410) se șterg. Browserele permit service worker și push doar pe
 **https** sau **localhost**, ca protecție. Pe telefon, aplicația e deschisă prin `http://192.168…`, care nu e
-nici una, nici alta. Într-o aplicație reală am pune HTTPS.
+nici una, nici alta. Varianta de pe Render are `https://`, deci acolo push-ul merge și pe telefon
+(pe iPhone, doar după „Add to Home Screen”).
 
 **10. Ce ai face diferit într-un produs real?**
-Parole sau passkeys și sesiuni care expiră; HTTPS și găzduire pe un server real; PostgreSQL în loc de un
-fișier SQLite; migrații în loc de `sync()`; fusuri orare per utilizator. Toate sunt trecute în README, la
+Parole sau passkeys și sesiuni care expiră; un server plătit care nu adoarme (Render gratuit adoarme după
+15 minute); migrații în loc de `sync()`; fusuri orare per utilizator. Toate sunt trecute în README, la
 „Known limitations”.
 
 **Bonus – „Cum ai testat?”**
 `npm test` rulează teste automate cu `node:test`: logica listei de cumpărături (fiecare regulă), statisticile,
 notificările (cu o funcție de trimitere falsă, ca să nu contactăm Google) și tot API-ul, prin cereri HTTP
 reale pe o bază de date în memorie. Fiecare ecran l-am verificat și în browser, unde consola n-a avut erori.
+
+---
+
+## 10. Ghid pas cu pas: aplicația pe internet
+
+La final vei avea un link de forma `https://last-call.onrender.com`, pe care îl poți deschide de pe orice
+telefon sau calculator. Totul e **gratuit**. Durează cam 30–45 de minute, prima dată.
+
+**Cine ce face:**
+
+| Serviciu | Ce face pentru noi |
+|---|---|
+| **GitHub** | Păstrează codul online. Render îl ia de acolo. |
+| **Neon** | Baza de date PostgreSQL (pe internet nu putem folosi fișierul SQLite: Render îl șterge la fiecare repornire). |
+| **Render** | Pornește serverul nostru Express, care trimite și aplicația React. |
+| **cron-job.org** | Cheamă serverul în fiecare zi la 09:00, pentru notificări. |
+
+> **Regula de aur:** parolele (connection string-ul de la Neon, cheile VAPID, `CRON_SECRET`) nu se scriu
+> niciodată în cod și nu ajung pe GitHub. Se pun doar în pagina **Environment** de la Render.
+> Fișierul `server/.env` e în `.gitignore`, deci nu urcă pe GitHub.
+
+### Pasul 0. Pregătește „secretele” (pe laptop)
+
+Deschide un **Notepad** gol: acolo vei aduna, pe rând, valorile de care ai nevoie la Render.
+Nu-l salva în folderul proiectului.
+
+1. În terminalul din VS Code (în folderul `last-call`), creează cheile pentru notificări:
+   ```powershell
+   npm --prefix server run vapid:print
+   ```
+   Copiază în Notepad cele două rânduri `VAPID_PUBLIC_KEY=...` și `VAPID_PRIVATE_KEY=...`.
+2. Creează parola pentru cron (un șir lung, aleator):
+   ```powershell
+   node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
+   ```
+   Copiaz-o în Notepad, ca `CRON_SECRET=...`.
+
+### Pasul 1. GitHub: cont și urcarea codului
+
+1. Intră pe <https://github.com> → **Sign up**. Completezi e-mailul, o parolă și un username, apoi codul
+   primit pe e-mail.
+2. Creează un repository: butonul **+** (dreapta sus) → **New repository**.
+   - *Repository name*: `last-call`
+   - *Public* sau *Private*: merg amândouă cu Render.
+   - **Nu** bifa „Add a README file” (proiectul are deja unul). → **Create repository**.
+3. GitHub îți arată o pagină cu comenzi. Tu ai nevoie doar de două, în terminalul din VS Code
+   (înlocuiește `USERNAME` cu username-ul tău de GitHub):
+   ```powershell
+   git remote add origin https://github.com/USERNAME/last-call.git
+   git push -u origin main
+   ```
+   Prima dată se deschide o fereastră de login GitHub: apasă **Sign in with your browser** și apoi **Authorize**.
+4. Reîncarcă pagina repository-ului: trebuie să vezi folderele `client`, `server`, `docs`.
+   Verifică faptul că **nu** apar `server/.env` și `server/database.sqlite`.
+
+### Pasul 2. Neon: baza de date
+
+1. Intră pe <https://neon.tech> → **Sign up** → **Continue with GitHub** (cel mai simplu).
+2. Creează un proiect:
+   - *Project name*: `last-call`
+   - *Region*: **AWS Europe Central 1 (Frankfurt)**, aproape de serverul Render pe care îl vom alege.
+   - Restul rămâne cum e. → **Create project**.
+3. Pe pagina proiectului apasă **Connect**. Copiază **connection string**-ul, care arată așa:
+   ```
+   postgresql://neondb_owner:parola@ep-ceva-123.eu-central-1.aws.neon.tech/neondb?sslmode=require
+   ```
+   (Dacă vezi parola ascunsă cu `****`, apasă pe iconița de ochi / „Show password” înainte să copiezi.)
+   Pune-l în Notepad, ca `DATABASE_URL=...`. Conține parola bazei de date: e un secret.
+
+Nu trebuie să creezi tabele: serverul le creează singur la prima pornire (`sequelize.sync()`) și adaugă
+utilizatorul `demo` cu alimente exemplu.
+
+### Pasul 3. Render: serverul
+
+1. Intră pe <https://render.com> → **Get Started** → **GitHub**, și autorizează Render.
+2. În Dashboard: **+ New** → **Web Service**. La „Git Provider”, dă acces la repository-ul `last-call`
+   (dacă nu apare, **Configure GitHub** → alegi `last-call` → **Save**). Apoi îl selectezi → **Connect**.
+3. Completează formularul:
+
+   | Câmp | Ce scrii |
+   |---|---|
+   | Name | `last-call` (devine adresa `last-call.onrender.com`; dacă e luat, alege alt nume) |
+   | Language | Node |
+   | Branch | `main` |
+   | Region | **Frankfurt (EU Central)** |
+   | Root Directory | gol |
+   | Build Command | `npm run build` |
+   | Start Command | `npm start` |
+   | Instance Type | **Free** |
+
+4. Mai jos, la **Environment Variables**, adaugă câte un rând (**+ Add Environment Variable**) pentru fiecare,
+   copiind din Notepad:
+
+   | Key | Value |
+   |---|---|
+   | `DATABASE_URL` | connection string-ul de la Neon |
+   | `VAPID_PUBLIC_KEY` | din Pasul 0 |
+   | `VAPID_PRIVATE_KEY` | din Pasul 0 |
+   | `VAPID_SUBJECT` | `mailto:` + e-mailul tău, de exemplu `mailto:nume@gmail.com` |
+   | `CRON_SECRET` | din Pasul 0 |
+   | `TZ` | `Europe/Bucharest` (altfel serverul crede că e ora Londrei și „azi” s-ar schimba la 02:00) |
+
+5. Apasă **Deploy Web Service**. Se deschide jurnalul (*Logs*). Durează câteva minute. E gata când vezi:
+   ```
+   Database: PostgreSQL (DATABASE_URL)
+   Empty database: created the holder "demo" with sample groceries.
+   Daily check: waiting for the external cron (POST /api/cron/daily-check).
+   Last Call running on ...
+   ```
+   și, sus, **Live**.
+6. Apasă pe link-ul de sub numele serviciului (`https://last-call....onrender.com`). Loghează-te cu `demo`.
+   Documentația API e la aceeași adresă + `/api-docs`.
+
+> Planul gratuit „adoarme” serverul după 15 minute fără vizitatori. Prima deschidere după o pauză durează
+> aproximativ un minut. E normal; datele nu se pierd, fiindcă stau la Neon.
+
+### Pasul 4. Notificările pe internet
+
+1. Pe laptop (Chrome/Edge), pe link-ul de la Render: **Settings** → **Enable notifications** → **Allow**
+   → **🧪 Send test notification**.
+2. **Pe Android** (Chrome): deschizi link-ul, te loghezi, și faci la fel.
+3. **Pe iPhone** (iOS 16.4 sau mai nou): în Safari, butonul **Share** → **Add to Home Screen**. Deschizi
+   aplicația de pe iconița nou apărută, apoi Settings → Enable notifications.
+
+### Pasul 5. cron-job.org: verificarea de la 09:00
+
+1. Intră pe <https://cron-job.org> → **Sign up**, apoi confirmă e-mailul.
+2. **Create cronjob**:
+   - *Title*: `Last Call daily check`
+   - *URL*: `https://last-call....onrender.com/api/cron/daily-check` (adresa ta de la Render + `/api/cron/daily-check`)
+   - *Execution schedule*: **Every day** at **9:00**
+   - În tab-ul **Advanced**:
+     - *Time zone*: `Europe/Bucharest`
+     - *Request method*: **POST**
+     - *Headers* → **Add**: Key `X-Cron-Secret`, Value = valoarea `CRON_SECRET` din Notepad
+   - **Create** / **Save**.
+3. Încă un cronjob, care trezește serverul cu 5 minute înainte:
+   - *Title*: `Last Call wake up`, *URL*: adresa ta + `/api/health`, **Every day** at **8:55**, metoda GET (implicit).
+4. Testează: la job-ul „daily check” apasă **Test run** (sau „Run now”). Răspunsul trebuie să fie **200**,
+   cu ceva de forma `{"holdersWithNews":1,"holdersNotified":0,"notificationsSent":0}`.
+   - **401** → `X-Cron-Secret` nu e identic cu `CRON_SECRET` de pe Render (atenție la spații).
+   - **503** → lipsește `CRON_SECRET` sau cheile VAPID pe Render.
+   - *Timeout* → serverul dormea; mai apasă o dată.
+
+### Pasul 6. Când schimbi codul
+
+```powershell
+git add .
+git commit -m "Ce am schimbat"
+git push
+```
+Render observă push-ul și repornește singur aplicația cu noul cod (vezi *Events* în Render).
+
+### Dacă ceva nu merge
+
+| Ce vezi | Ce înseamnă / ce faci |
+|---|---|
+| Build failed în Render | Citește ultimele rânduri din *Logs*. Dacă e o problemă de versiune Node, adaugă variabila `NODE_VERSION` = `22`. |
+| `password authentication failed` sau `ENOTFOUND` în Logs | `DATABASE_URL` e copiat greșit. Copiază-l din nou de la Neon → **Connect**. |
+| `Push notifications are off` în Logs | Lipsesc `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` pe Render. |
+| Pagina se încarcă foarte greu | Serverul dormea. După primul minut merge normal. |
+| Vrei să vezi tabelele | La Neon: **Tables** în meniul din stânga. |
+
+### Cum testezi pe laptop modul „producție”
+
+Oprește `npm run dev` (Ctrl+C), apoi:
+```powershell
+npm run build
+npm start
+```
+Deschide <http://localhost:3000>: aplicația React e trimisă direct de Express, exact ca pe Render.
+(Fără `DATABASE_URL`, folosește tot fișierul SQLite de pe laptop.)

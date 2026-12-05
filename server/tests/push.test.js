@@ -15,12 +15,12 @@ const { buildNotification, stageFor } = require('../services/dailyCheck');
 const { transport } = require('../services/push');
 const { today, addDays } = require('../services/dates');
 
-let api, login, stop;
+let api, login, stop, baseUrl;
 let sent = [];               // what the fake sendNotification received
 let failWithStatus = null;   // make the fake push service fail (e.g. 410)
 
 before(async () => {
-  ({ api, login, stop } = await startTestServer());
+  ({ api, login, stop, baseUrl } = await startTestServer());
   transport.send = async (subscription, payload) => {
     if (failWithStatus) {
       const error = new Error('push service error');
@@ -138,4 +138,43 @@ test('subscriptions answered with 410 Gone are deleted', async () => {
 
   failWithStatus = null;
   assert.equal((await api('POST', '/api/notifications/test', undefined, token)).status, 400); // gone
+});
+
+// POST /api/cron/daily-check, called by cron-job.org with the X-Cron-Secret header
+async function callCron(secret) {
+  const headers = secret === undefined ? {} : { 'X-Cron-Secret': secret };
+  const response = await fetch(`${baseUrl}/api/cron/daily-check`, { method: 'POST', headers });
+  return { status: response.status, body: await response.json() };
+}
+
+test('cron endpoint is off (503) while CRON_SECRET is not set', async () => {
+  delete process.env.CRON_SECRET;
+  assert.equal((await callCron('anything')).status, 503);
+});
+
+test('cron endpoint needs the right X-Cron-Secret, then checks every holder', async () => {
+  process.env.CRON_SECRET = 'test-cron-secret';
+  try {
+    assert.equal((await callCron()).status, 401);
+    assert.equal((await callCron('wrong-secret')).status, 401);
+    assert.equal(sent.length, 0);
+
+    const token = await login('cron-person');
+    await api('POST', '/api/push-subscriptions', subscription('cron'), token);
+    await api('POST', '/api/groceries', { name: 'Fish', historicQuantity: 1, category: 'meat', expirationDate: today() }, token);
+
+    const response = await callCron('test-cron-secret');
+    assert.equal(response.status, 200);
+    assert.ok(response.body.holdersNotified >= 1);
+    assert.ok(response.body.notificationsSent >= 1);
+    const mine = sent.find((item) => item.endpoint.endsWith('device-cron'));
+    assert.match(mine.message.body, /Fish expires today/);
+
+    // second call the same day: Fish was already announced at this stage
+    sent = [];
+    await callCron('test-cron-secret');
+    assert.equal(sent.filter((item) => item.endpoint.endsWith('device-cron')).length, 0);
+  } finally {
+    delete process.env.CRON_SECRET;
+  }
 });

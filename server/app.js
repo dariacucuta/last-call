@@ -15,6 +15,7 @@ const groceriesRouter = require('./routes/groceries');
 const shoppingListRouter = require('./routes/shoppingList');
 const pushRouter = require('./routes/push');
 const statsRouter = require('./routes/stats');
+const cronRouter = require('./routes/cron');
 
 const app = express();
 
@@ -42,8 +43,27 @@ app.use('/api/stats', authenticate, statsRouter);
 // Push notifications (each route checks the token itself, the public key is public)
 app.use('/api', pushRouter);
 
-// Unknown /api/... URL -> 404, then the error handler (must be last)
+// Called by cron-job.org every day at 09:00 (protected by the X-Cron-Secret header)
+app.use('/api/cron', cronRouter);
+
+// Unknown /api/... URL -> 404
 app.use('/api', notFound);
+
+// The React app, built by "npm run build" into client/dist.
+// On the internet (Render) there is only ONE server, so Express sends the
+// web page too: everything is on one link and the browser needs no CORS.
+// On the laptop, during "npm run dev", Vite serves the page instead (port 5173).
+const clientDist = path.join(__dirname, '..', 'client', 'dist');
+if (fs.existsSync(path.join(clientDist, 'index.html'))) {
+  app.use(express.static(clientDist)); // index.html, JS, CSS, icons, sw.js, manifest
+  // Any other URL (/shopping-list, /report...) is a page of the SPA:
+  // send index.html and let react-router show the right screen.
+  app.get('/{*page}', (req, res) => {
+    res.sendFile(path.join(clientDist, 'index.html'));
+  });
+}
+
+// The error handler (must be last)
 app.use(errorHandler);
 
 module.exports = app;

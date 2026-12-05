@@ -5,21 +5,36 @@ const app = require('./app');
 const { sequelize } = require('./models');
 const { runDailyCheck } = require('./services/dailyCheck');
 const { isPushConfigured } = require('./services/push');
+const { createDemoIfEmpty } = require('./services/sampleData');
 
+// Render tells us which port to use in PORT; on the laptop it's 3000
 const PORT = process.env.PORT || 3000;
 
 async function start() {
   await sequelize.authenticate();
+  console.log(`Database: ${sequelize.getDialect() === 'postgres' ? 'PostgreSQL (DATABASE_URL)' : 'SQLite (server/database.sqlite)'}`);
   // sync() creates the tables that don't exist yet (it never deletes data)
   await sequelize.sync();
 
+  // A brand new database (e.g. the first start on the internet): create "demo" with sample data
+  if (await createDemoIfEmpty()) {
+    console.log('Empty database: created the holder "demo" with sample groceries.');
+  }
+
   app.listen(PORT, () => {
-    console.log(`Last Call API running on http://localhost:${PORT}`);
+    console.log(`Last Call running on http://localhost:${PORT}`);
     console.log(`API docs: http://localhost:${PORT}/api-docs`);
   });
 
   if (!isPushConfigured()) {
-    console.warn('Push notifications are off: no VAPID keys in server/.env (run "npm run vapid").');
+    console.warn('Push notifications are off: no VAPID keys (server/.env locally, environment variables on Render).');
+    return;
+  }
+
+  // On Render the server sleeps when nobody visits, so a timer inside it is not reliable.
+  // There, CRON_SECRET is set and cron-job.org calls POST /api/cron/daily-check instead.
+  if (process.env.CRON_SECRET) {
+    console.log('Daily check: waiting for the external cron (POST /api/cron/daily-check).');
     return;
   }
 

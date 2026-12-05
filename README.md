@@ -6,7 +6,7 @@ Last Call keeps track of the groceries in your fridge, warns you before they exp
 smart shopping list from what is expiring, what ran out and what you usually buy.
 
 Built as a project for the Web Technologies course, with React + Vite (SPA, PWA), Node.js + Express
-(REST API), and Sequelize with SQLite.
+(REST API), and Sequelize with SQLite on the laptop or PostgreSQL online.
 
 ---
 
@@ -15,14 +15,15 @@ Built as a project for the Web Technologies course, with React + Vite (SPA, PWA)
 1. [What the app does](#what-the-app-does)
 2. [Install and run on Windows](#install-and-run-on-windows)
 3. [Demo push notifications in 1 minute](#demo-push-notifications-in-1-minute)
-4. [Architecture](#architecture)
-5. [Data model](#data-model)
-6. [How the shopping list decides what to suggest](#how-the-shopping-list-decides-what-to-suggest)
-7. [REST API](#rest-api)
-8. [Which course topic each part uses](#which-course-topic-each-part-uses)
-9. [Project structure](#project-structure)
-10. [Decisions](#decisions)
-11. [Known limitations and what a real product would need](#known-limitations-and-what-a-real-product-would-need)
+4. [Deploy (Render + Neon, free)](#deploy-render--neon-free)
+5. [Architecture](#architecture)
+6. [Data model](#data-model)
+7. [How the shopping list decides what to suggest](#how-the-shopping-list-decides-what-to-suggest)
+8. [REST API](#rest-api)
+9. [Which course topic each part uses](#which-course-topic-each-part-uses)
+10. [Project structure](#project-structure)
+11. [Decisions](#decisions)
+12. [Known limitations and what a real product would need](#known-limitations-and-what-a-real-product-would-need)
 
 ---
 
@@ -92,6 +93,8 @@ Other commands (run them from the root folder):
 | `npm test` | Runs all the tests (Node's built-in `node:test`) |
 | `npm run check` | Runs the daily notification check right now |
 | `npm --prefix server run vapid` | Creates the VAPID keys in `server/.env` if they are missing |
+| `npm run build` | Installs everything and builds the React app into `client/dist` (used by Render) |
+| `npm start` | Starts only the Express server; it also serves `client/dist` if it exists (used by Render) |
 
 **API documentation:** <http://localhost:3000/api-docs> (Swagger UI). Use it to try every endpoint from the
 browser. Log in with `POST /api/sessions`, copy the token, then click **Authorize**.
@@ -122,6 +125,63 @@ Use **Chrome or Edge on the laptop**, at `http://localhost:5173`.
 
 If nothing shows up, check Windows **Settings → System → Notifications**: notifications must be on for
 Chrome/Edge, and "Do not disturb" must be off.
+
+---
+
+## Deploy (Render + Neon, free)
+
+The app can run on the internet on **one link**, for free:
+
+| Piece | Service | Free plan notes |
+|---|---|---|
+| Server + React app | [Render](https://render.com) Web Service | Sleeps after 15 minutes without visitors; the first visit after that takes ~1 minute |
+| Database | [Neon](https://neon.tech) PostgreSQL | Plenty for this app |
+| Daily check at 09:00 | [cron-job.org](https://cron-job.org) | Calls the server, which also wakes it up |
+
+**How production differs from the laptop** (nothing changes for `npm run dev`):
+
+- **One server.** `npm run build` builds React into `client/dist`. Express serves those files and sends
+  `index.html` for any other non-API URL, so react-router works on refresh (`/report`, `/shopping-list`).
+- **Database.** If `DATABASE_URL` is set, Sequelize connects to **PostgreSQL** over SSL (certificate
+  checked). Otherwise it uses the SQLite file, as before. The models are the same for both; the whole test
+  suite passes on both (`DATABASE_URL=... DATABASE_SSL=false node --test --test-concurrency=1` runs it
+  against a local PostgreSQL without SSL).
+- **Secrets come from environment variables**, set on Render, never committed: VAPID keys, `DATABASE_URL`,
+  `CRON_SECRET`. Variables set in the environment win over `server/.env`.
+- **First start.** If the database has no holders, the server creates `demo` with the sample groceries.
+- **Daily check.** Render's free plan sleeps, so `node-cron` can't be trusted there. When `CRON_SECRET` is
+  set, the server skips `node-cron`, and cron-job.org calls `POST /api/cron/daily-check` with the header
+  `X-Cron-Secret: <CRON_SECRET>` every day at 09:00 (wrong or missing secret → 401).
+
+**Render settings**
+
+| Setting | Value |
+|---|---|
+| Build Command | `npm run build` |
+| Start Command | `npm start` |
+| Instance Type | Free |
+
+| Environment variable | Value |
+|---|---|
+| `DATABASE_URL` | Neon connection string (`postgresql://…neon.tech/neondb?sslmode=require`) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | A pair printed by `npm --prefix server run vapid:print` |
+| `VAPID_SUBJECT` | `mailto:` + your e-mail address |
+| `CRON_SECRET` | A long random string (the same one goes into cron-job.org) |
+| `TZ` | `Europe/Bucharest` (Render's servers use UTC; "today" should be your day) |
+
+**cron-job.org job:** URL `https://<your-app>.onrender.com/api/cron/daily-check`, every day at 09:00
+(time zone Europe/Bucharest), method **POST**, header `X-Cron-Secret` = the `CRON_SECRET` value.
+A second job at 08:55 that opens `/api/health` wakes the server up first, so the 09:00 call doesn't hit a
+cold start.
+
+A step-by-step guide for beginners (in Romanian), from creating the GitHub account to the first
+notification, is in [EXPLICATII.md](EXPLICATII.md#10-ghid-pas-cu-pas-aplicația-pe-internet).
+
+**Test production mode locally** (PowerShell, from the root folder, after stopping `npm run dev`):
+```powershell
+npm run build
+npm start          # then open http://localhost:3000: the React app is served by Express
+```
 
 ---
 
@@ -156,11 +216,12 @@ flowchart LR
 
 - **React SPA** (`client/`). One HTML page; react-router swaps the screens without reloading.
   During development, Vite forwards every `/api/...` request to Express, so there are no CORS problems.
+  In production, Express serves the built files (`client/dist`) itself, so there is one origin there too.
 - **Express REST API** (`server/`). Resources as nouns, HTTP methods as actions, JSON in and out.
   A middleware checks the `Authorization: Bearer <token>` header on every private route.
-- **Sequelize + SQLite.** Models with validations and associations. `sequelize.sync()` creates the tables
-  when the server starts.
-- **Push notifications.** `node-cron` starts the daily check. `web-push` encrypts the message and sends it
+- **Sequelize + SQLite / PostgreSQL.** Models with validations and associations. `sequelize.sync()` creates the
+  tables when the server starts. SQLite on the laptop, PostgreSQL (Neon) when `DATABASE_URL` is set.
+- **Push notifications.** `node-cron` starts the daily check (online: cron-job.org calls `POST /api/cron/daily-check`). `web-push` encrypts the message and sends it
   to the browser's push service, which delivers it to the service worker. The service worker shows the
   notification.
 
@@ -298,6 +359,7 @@ Every endpoint is documented in [`server/openapi.yaml`](server/openapi.yaml) and
 | POST | `/api/push-subscriptions` | Save this browser's subscription | 201 (200 if it already existed) |
 | POST | `/api/notifications/test` | Send a test notification | 200 |
 | POST | `/api/daily-checks` | Run the daily check now, for me | 200 |
+| POST | `/api/cron/daily-check` | Daily check for everyone; header `X-Cron-Secret` instead of a token (cron-job.org) | 200 |
 
 Errors: **400** invalid input (Sequelize validation errors become a clear message), **401** missing or
 invalid token, **404** not found (including another holder's grocery), **500** unexpected error.
@@ -330,12 +392,12 @@ The React app shows every error message as a toast.
 last-call/
 ├─ package.json            npm run dev / seed / check / test (from the root)
 ├─ server/                 Express REST API
-│  ├─ index.js             starts the server + daily cron job
-│  ├─ app.js               middleware and routes
-│  ├─ database.js          the Sequelize instance (SQLite file)
+│  ├─ index.js             starts the server, creates "demo" on an empty database, daily cron job
+│  ├─ app.js               middleware, routes, and the React build (client/dist) when it exists
+│  ├─ database.js          the Sequelize instance (SQLite file, or PostgreSQL if DATABASE_URL is set)
 │  ├─ openapi.yaml         API documentation (Swagger UI at /api-docs)
 │  ├─ models/              one file per model, associations in index.js
-│  ├─ routes/              sessions, me, groceries, shoppingList, stats, push
+│  ├─ routes/              sessions, me, groceries, shoppingList, stats, push, cron
 │  ├─ middleware/          auth.js (Bearer token), errors.js (400/404/500)
 │  ├─ services/            business logic: shoppingList, stats, dailyCheck, push, freshness, sampleData, dates
 │  ├─ scripts/             seed.js (uses services/sampleData.js), dailyCheck.js, generateVapidKeys.js
@@ -416,13 +478,14 @@ Small choices made while building, with the reason for each.
 
 - **No passwords.** Anyone who types your username gets into your fridge. A real app would need
   passwords (stored as hashes, for example with bcrypt) or, better, **passkeys**, plus sessions that expire.
-- **HTTPS.** Push notifications only work on `https://` or `http://localhost`, so on the phone (opened
-  through the laptop's IP address) everything works **except push**. A real deployment would use HTTPS with
-  a real domain.
-- **Hosting.** Everything runs on one laptop. A real product would be deployed (server + database online,
-  the React build served as static files) and use a database such as PostgreSQL instead of a SQLite file.
+- **HTTPS.** Push notifications only work on `https://` or `http://localhost`, so on the phone opened
+  through the laptop's IP address everything works **except push**. The [deployed version](#deploy-render--neon-free)
+  is on `https://`, so push works there on phones too (on iPhone only after "Add to Home Screen").
+- **Free hosting.** Render's free plan sleeps after 15 minutes, so the first visit after a break is slow.
+  A real product would pay for an always-on server.
 - **Schema changes.** `sequelize.sync()` only creates missing tables; it doesn't change existing ones.
   After changing a model, run `npm run seed` (which recreates the tables). A real app would use migrations.
-- **Time zones.** Dates use the server computer's local time zone, which is fine when everything runs on
-  one machine.
-- **Daily check timing.** The 09:00 job only runs while the server is running.
+- **Time zones.** Dates use the server's time zone (`TZ` on Render). Everybody shares it; a real app would
+  store a time zone per holder.
+- **Daily check timing.** On the laptop the 09:00 job only runs while the server is running; online it
+  depends on cron-job.org calling the server.
