@@ -1,23 +1,71 @@
-// Phase 1 placeholder: only checks that the React app can talk to the API.
-// The real screens (login, My Fridge, ...) come in phase 3.
-import { useEffect, useState } from 'react';
+// The root component: decides between the login screen and the app,
+// and maps each URL to a page (react-router).
+import { useCallback, useEffect, useState } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { api, TOKEN_KEY } from './api';
+import useLocalStorage from './hooks/useLocalStorage';
+import { ToastProvider } from './components/Toast';
+import NavBar from './components/NavBar';
+import LoginPage from './pages/LoginPage';
+import FridgePage from './pages/FridgePage';
+import EmptyState from './components/EmptyState';
 
-function App() {
-  const [apiStatus, setApiStatus] = useState('checking...');
+// Shown for the pages that come in the next phases
+function ComingSoon() {
+  return (
+    <main className="page">
+      <EmptyState emoji="🚧" title="Coming soon." />
+    </main>
+  );
+}
+
+// Everything a logged-in holder sees
+function LoggedInApp({ onLogout }) {
+  const [holder, setHolder] = useState(null);
 
   useEffect(() => {
-    fetch('/api/health')
-      .then((response) => response.json())
-      .then((data) => setApiStatus(data.status))
-      .catch(() => setApiStatus('not reachable'));
+    api.getMe().then(setHolder).catch(() => {}); // a 401 logs out automatically (see api.js)
   }, []);
 
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', padding: '2rem' }}>
-      <h1>Last Call 🥑</h1>
-      <p>Coming soon: a grocery manager that won't let food go to waste.</p>
-      <p>API status: <strong>{apiStatus}</strong></p>
-    </main>
+    <>
+      <NavBar username={holder?.username} onLogout={onLogout} />
+      <Routes>
+        <Route path="/" element={<FridgePage />} />
+        <Route path="/shopping-list" element={<ComingSoon />} />
+        <Route path="/report" element={<ComingSoon />} />
+        <Route path="/settings" element={<ComingSoon />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
+  );
+}
+
+function App() {
+  const [token, setToken] = useLocalStorage(TOKEN_KEY, null);
+
+  // api.js fires this event when the server answers 401 (session gone)
+  useEffect(() => {
+    const handleUnauthorized = () => setToken(null);
+    window.addEventListener('lastcall:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('lastcall:unauthorized', handleUnauthorized);
+  }, [setToken]);
+
+  const handleLogout = useCallback(async () => {
+    try {
+      await api.logout(); // delete the session on the server
+    } catch {
+      // the server is unreachable or the session was already gone: log out anyway
+    }
+    setToken(null); // forget the token in the browser
+  }, [setToken]);
+
+  return (
+    <ToastProvider>
+      <BrowserRouter>
+        {token ? <LoggedInApp onLogout={handleLogout} /> : <LoginPage onLogin={setToken} />}
+      </BrowserRouter>
+    </ToastProvider>
   );
 }
 

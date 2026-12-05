@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- a simple avocado: dark skin, light flesh, brown pit -->
+  <ellipse cx="32" cy="35" rx="22" ry="26" fill="#2c4f14"/>
+  <ellipse cx="32" cy="36" rx="17" ry="21" fill="#cfe58a"/>
+  <circle cx="32" cy="41" r="9" fill="#8a5a2b"/>
+  <circle cx="29" cy="38" r="2.5" fill="#b07a45"/>
+</svg>

@@ -1,0 +1,643 @@
+/* =========================================================
+   Last Call - styles
+   Theme: a fridge door. Warm off-white background, groceries
+   as magnets / sticky notes, one accent color (avocado green).
+   Mobile-first: the base styles are for phones, the
+   @media (min-width: ...) blocks add the desktop layout.
+   ========================================================= */
+
+/* ---------- 1. Variables (colors, sizes) ---------- */
+:root {
+  --background: #f7f2e9;        /* warm off-white fridge door */
+  --surface: #fffdf8;           /* cards and panels */
+  --text: #2b2620;
+  --text-muted: #6b6258;
+  --border: #e3dacb;
+
+  --accent: #3d6b1e;            /* avocado green: white text on it has 6:1 contrast */
+  --accent-dark: #2c4f14;
+  --accent-light: #e6f0d9;
+
+  /* freshness colors (always shown together with text) */
+  --fresh: #4f8a2b;
+  --soon: #d99a00;
+  --today: #e0592a;
+  --expired: #8a5bb5;
+  --finished: #a39b90;
+
+  --warning: #9c3d17;
+  --radius: 16px;
+  --shadow: 0 2px 0 rgba(43, 38, 32, 0.06), 0 8px 20px rgba(43, 38, 32, 0.08);
+}
+
+/* ---------- 2. Base ---------- */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--background);
+  /* subtle brushed texture of a fridge door */
+  background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.35) 0 2px, transparent 2px 6px);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  margin: 0;
+  line-height: 1.2;
+  font-family: ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, sans-serif;
+}
+
+h1 { font-size: 1.75rem; }
+
+/* Visible focus for keyboard users, on every interactive element */
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.hint {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-weight: normal;
+  margin-top: 0.25rem;
+}
+
+.loading {
+  color: var(--text-muted);
+  text-align: center;
+  padding: 2rem;
+}
+
+/* ---------- 3. Buttons ---------- */
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;              /* big enough to tap on a phone */
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  transition: transform 0.1s, background 0.15s;
+}
+
+.button:hover:not(:disabled) { background: #f3ede2; }
+.button:active:not(:disabled) { transform: scale(0.97); }
+
+.button-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.button-primary:hover:not(:disabled) { background: var(--accent-dark); }
+
+.button-ghost {
+  background: transparent;
+}
+
+.button-warning {
+  color: var(--warning);
+}
+
+.button-small {
+  min-height: 36px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.9rem;
+}
+
+.button-big {
+  width: 100%;
+  min-height: 56px;
+  font-size: 1.15rem;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1rem;
+}
+.icon-button:hover { background: rgba(0, 0, 0, 0.06); }
+
+/* ---------- 4. Top bar & navigation ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  /* careful: no backdrop-filter/transform here, they would trap the
+     position: fixed tab bar inside the header on phones */
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0.5rem 1rem;
+}
+
+.logo {
+  font-family: ui-rounded, 'Segoe UI', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: var(--accent-dark);
+  text-decoration: none;
+}
+
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.username {
+  display: none; /* hidden on small phones, shown on bigger screens */
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* Phones: the navigation is a tab bar fixed at the bottom */
+.mainnav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-around;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 0.25rem 0 calc(0.25rem + env(safe-area-inset-bottom));
+}
+
+.mainnav-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  min-width: 64px;
+  padding: 0.35rem 0.5rem;
+  border-radius: 12px;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.mainnav-link span { font-size: 1.3rem; }
+
+.mainnav-link.active {
+  color: var(--accent-dark);
+  background: var(--accent-light);
+}
+
+/* ---------- 5. Page layout ---------- */
+.page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 6rem; /* bottom space for the phone tab bar */
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.page-intro {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.button-shopping {
+  background: #fff3c4;            /* a yellow sticky note */
+  border-color: #f0d77a;
+  color: #4a3b00;
+}
+.button-shopping:hover:not(:disabled) { background: #ffeaa0; }
+
+/* ---------- 6. Filter chips ---------- */
+.chips {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;               /* scroll sideways on narrow phones */
+  scrollbar-width: none;          /* ...without showing a scrollbar */
+  padding: 0.25rem 0.25rem 0.25rem 0;
+}
+
+.chip {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0.35rem 0.9rem;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.chip-selected {
+  background: var(--text);
+  border-color: var(--text);
+  color: #fff;
+}
+
+/* ---------- 7. Grocery cards (fridge magnets) ---------- */
+.card-grid {
+  display: grid;
+  grid-template-columns: 1fr;     /* phones: one column */
+  gap: 1.1rem;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.1rem 1rem 0.8rem;
+  background: var(--surface);
+  border-radius: var(--radius);
+  border-top: 6px solid var(--status-color, var(--border));
+  box-shadow: var(--shadow);
+  transform: rotate(-0.4deg);     /* slightly crooked, like a real magnet */
+  transition: transform 0.15s;
+}
+
+.card:nth-child(even) { transform: rotate(0.5deg); }
+.card:hover { transform: rotate(0deg) translateY(-2px); }
+
+/* the "magnet" pin at the top of each card */
+.card::before {
+  content: '';
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  background: var(--status-color, var(--border));
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.25), inset 0 -2px 0 rgba(0, 0, 0, 0.15);
+}
+
+.status-fresh    { --status-color: var(--fresh); }
+.status-soon     { --status-color: var(--soon); }
+.status-today    { --status-color: var(--today); }
+.status-expired  { --status-color: var(--expired); }
+.status-finished { --status-color: var(--finished); }
+
+/* Finished groceries turn grey */
+.card.status-finished {
+  background: #eeeae3;
+  color: var(--text-muted);
+  filter: grayscale(0.7);
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.card-emoji {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.card-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.card-title h3 {
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+.card-quantity {
+  margin: 0.1rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.card-mood {
+  font-size: 1.9rem;
+  line-height: 1;
+}
+
+.freshness-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: #ece5d8;
+  overflow: hidden;
+}
+
+.freshness-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--status-color);
+  transition: width 0.3s;
+}
+
+.freshness-text {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+}
+
+.card-date {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: auto;
+  padding-top: 0.6rem;
+  border-top: 1px dashed var(--border);
+}
+
+/* Use 1 / Used it all / Tossed it: three equal buttons in a row */
+.usage-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+
+.usage-buttons .button {
+  padding: 0.3rem 0.4rem;
+  font-size: 0.85rem;
+}
+
+/* Edit / Delete: small, on the right */
+.manage-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.text-button {
+  min-height: 32px;
+  padding: 0.2rem 0.6rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.text-button:hover { background: rgba(0, 0, 0, 0.06); color: var(--text); }
+
+/* ---------- 8. Empty states ---------- */
+.empty-state {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  background: var(--surface);
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+.empty-emoji { font-size: 3rem; }
+
+.empty-title {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.empty-text { color: var(--text-muted); }
+
+/* ---------- 9. Modal & forms ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;          /* phones: slides up from the bottom */
+  justify-content: center;
+  background: rgba(43, 38, 32, 0.45);
+}
+
+.modal {
+  width: 100%;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 1.25rem;
+  background: var(--surface);
+  border-radius: 20px 20px 0 0;
+  box-shadow: var(--shadow);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.grocery-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+input,
+select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-weight: normal;
+}
+
+input:focus-visible,
+select:focus-visible {
+  border-color: var(--accent);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 0.75rem;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+/* ---------- 10. Login ---------- */
+.login {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 2rem 1.5rem;
+  text-align: center;
+  background: var(--surface);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  border-top: 8px solid var(--accent);
+}
+
+.login-logo { font-size: 3.5rem; }
+
+.login-tagline {
+  color: var(--text-muted);
+  margin: 0.25rem 0 1.5rem;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  text-align: left;
+}
+
+.login-input-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.login-form .button-big { margin-top: 0.75rem; }
+
+/* ---------- 11. Toasts ---------- */
+.toasts {
+  position: fixed;
+  left: 50%;
+  bottom: 5.5rem;                 /* above the phone tab bar */
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(92vw, 420px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast {
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  background: var(--text);
+  color: #fff;
+  box-shadow: var(--shadow);
+  font-weight: 500;
+  animation: toast-in 0.2s ease-out;
+}
+
+.toast-success { background: var(--accent-dark); }
+.toast-error   { background: #9b1c1c; }
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- 12. Bigger screens ---------- */
+@media (min-width: 600px) {
+  .card-grid { grid-template-columns: repeat(2, 1fr); }
+  .username { display: inline; }
+  .login-input-row { flex-direction: row; }
+  .login-input-row input { flex: 1; }
+
+  .modal-backdrop { align-items: center; }
+  .modal {
+    max-width: 480px;
+    border-radius: 20px;
+  }
+}
+
+@media (min-width: 900px) {
+  h1 { font-size: 2rem; }
+
+  .card-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+
+  /* Desktop: the navigation moves from the bottom into the top bar */
+  .mainnav {
+    position: static;
+    padding: 0;
+    gap: 0.25rem;
+    background: transparent;
+    border: none;
+  }
+  .mainnav-link {
+    flex-direction: row;
+    gap: 0.4rem;
+    font-size: 0.95rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: 999px;
+  }
+  .mainnav-link span { font-size: 1rem; }
+
+  .page { padding-bottom: 3rem; }
+  .toasts { bottom: 1.5rem; }
+
+  .button-shopping {
+    width: auto;
+    align-self: flex-start;
+    padding: 0 1.75rem;
+  }
+}
+
+/* People who prefer less motion get no tilts or animations */
+@media (prefers-reduced-motion: reduce) {
+  .card, .card:nth-child(even), .card:hover { transform: none; }
+  .toast { animation: none; }
+  * { transition: none !important; }
+}
