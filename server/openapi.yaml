@@ -21,6 +21,8 @@ tags:
     description: The holder's groceries
   - name: Shopping list
     description: What to buy, and why
+  - name: Notifications
+    description: Push notifications and the daily check
 
 components:
   securitySchemes:
@@ -450,4 +452,89 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Grocery' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/vapid-public-key:
+    get:
+      tags: [Notifications]
+      summary: The VAPID public key the browser needs to subscribe
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  publicKey: { type: string }
+        '503': { description: Push is not configured (no VAPID keys in server/.env) }
+
+  /api/push-subscriptions:
+    post:
+      tags: [Notifications]
+      summary: Save this browser's push subscription
+      description: Send exactly what the browser's subscription.toJSON() returns.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint, keys]
+              properties:
+                endpoint: { type: string, example: 'https://fcm.googleapis.com/fcm/send/abc123' }
+                keys:
+                  type: object
+                  properties:
+                    p256dh: { type: string }
+                    auth: { type: string }
+      responses:
+        '201':
+          description: Saved
+          headers:
+            Location:
+              schema: { type: string }
+        '200': { description: This browser was already subscribed (now linked to you) }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/notifications/test:
+    post:
+      tags: [Notifications]
+      summary: Send a test notification to all my subscribed browsers
+      responses:
+        '200':
+          description: Sent (sent / removed / failed counts)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sent: { type: integer }
+                  removed: { type: integer, description: Dead subscriptions deleted (404 / 410) }
+                  failed: { type: integer }
+        '400': { description: No browser is subscribed yet }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/daily-checks:
+    post:
+      tags: [Notifications]
+      summary: Run the daily check now, for me only (demo button)
+      description: |
+        Finds my groceries with quantity > 0 that expire soon, expire today or have expired,
+        and sends ONE grouped notification. Each grocery is notified once per stage.
+      responses:
+        '200':
+          description: What happened
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: integer, description: Groceries in the notification }
+                  sent: { type: integer }
+                  note: { type: string, example: nothing new }
+                  title: { type: string }
+                  body: { type: string }
         '401': { $ref: '#/components/responses/Unauthorized' }

@@ -1,0 +1,14 @@
+{
+  "name": "Last Call - grocery manager",
+  "short_name": "Last Call",
+  "description": "A grocery manager that won't let food go to waste",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f2e9",
+  "theme_color": "#3d6b1e",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

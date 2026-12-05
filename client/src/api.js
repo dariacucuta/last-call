@@ -61,5 +61,11 @@ export const api = {
   // shopping list
   getShoppingList: () => request('GET', '/api/shopping-list'),
   dismissSuggestion: (groceryName, reason) => request('POST', '/api/shopping-list/dismissals', { groceryName, reason }),
-  buyGrocery: (grocery) => request('POST', '/api/shopping-list/purchases', grocery)
+  buyGrocery: (grocery) => request('POST', '/api/shopping-list/purchases', grocery),
+
+  // push notifications
+  getVapidPublicKey: () => request('GET', '/api/vapid-public-key'),
+  savePushSubscription: (subscription) => request('POST', '/api/push-subscriptions', subscription),
+  sendTestNotification: () => request('POST', '/api/notifications/test'),
+  runDailyCheck: () => request('POST', '/api/daily-checks')
 };
