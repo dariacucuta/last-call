@@ -314,13 +314,15 @@ Nu-l salva în folderul proiectului.
 ### Pasul 2. Neon: baza de date
 
 1. Intră pe <https://neon.tech> → **Sign up** → **Continue with GitHub** (cel mai simplu).
-2. Creează un proiect:
-   - *Project name*: `last-call`
-   - *Region*: **AWS Europe Central 1 (Frankfurt)**, aproape de serverul Render pe care îl vom alege.
+2. Creează un proiect (sau folosește-l pe cel creat automat, de exemplu `my-first-project`):
+   - *Project name*: `last-call` (numele nu contează)
+   - *Region*: oricare, dar **reține-o**: la Render vei alege **aceeași regiune** (de exemplu Neon
+     *AWS US East 2 (Ohio)* ↔ Render *Ohio (US East)*, sau Neon *AWS Europe Central 1 (Frankfurt)* ↔
+     Render *Frankfurt (EU Central)*). Așa serverul și baza de date sunt aproape și vorbesc repede.
    - Restul rămâne cum e. → **Create project**.
 3. Pe pagina proiectului apasă **Connect**. Copiază **connection string**-ul, care arată așa:
    ```
-   postgresql://neondb_owner:parola@ep-ceva-123.eu-central-1.aws.neon.tech/neondb?sslmode=require
+   postgresql://neondb_owner:parola@ep-ceva-123.us-east-2.aws.neon.tech/neondb?sslmode=require
    ```
    (Dacă vezi parola ascunsă cu `****`, apasă pe iconița de ochi / „Show password” înainte să copiezi.)
    Pune-l în Notepad, ca `DATABASE_URL=...`. Conține parola bazei de date: e un secret.
@@ -340,7 +342,7 @@ utilizatorul `demo` cu alimente exemplu.
    | Name | `last-call` (devine adresa `last-call.onrender.com`; dacă e luat, alege alt nume) |
    | Language | Node |
    | Branch | `main` |
-   | Region | **Frankfurt (EU Central)** |
+   | Region | **aceeași regiune ca la Neon** (Neon Ohio → *Ohio (US East)*, Neon Frankfurt → *Frankfurt (EU Central)*) |
    | Root Directory | gol |
    | Build Command | `npm run build` |
    | Start Command | `npm start` |
