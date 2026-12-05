@@ -1,0 +1,19 @@
+{
+  "name": "last-call-server",
+  "version": "1.0.0",
+  "description": "Express REST API for Last Call, a grocery manager that fights food waste",
+  "main": "index.js",
+  "type": "commonjs",
+  "private": true,
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "seed": "node scripts/seed.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "sequelize": "^6.37.8",
+    "sqlite3": "^6.0.1"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "last-call",
+  "version": "1.0.0",
+  "description": "Last Call: a grocery manager that won't let food go to waste",
+  "private": true,
+  "scripts": {
+    "postinstall": "npm --prefix server install && npm --prefix client install",
+    "dev": "concurrently --names api,web --prefix-colors blue,magenta \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "seed": "npm --prefix server run seed",
+    "test": "npm --prefix server test"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

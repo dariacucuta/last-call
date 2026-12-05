@@ -1,0 +1,13 @@
+node_modules/
+dist/
+
+# local database file (recreate it with: npm run seed)
+*.sqlite
+
+# secrets (VAPID keys) - only .env.example is committed
+.env
+
+# editor / OS files
+.vscode/
+Thumbs.db
+.DS_Store
