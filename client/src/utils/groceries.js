@@ -47,3 +47,16 @@ export function formatQuantityLeft(grocery) {
   const unit = grocery.unit === 'pcs' ? '' : ` ${grocery.unit}`;
   return `${formatNumber(grocery.availableQuantity)} of ${formatNumber(grocery.historicQuantity)}${unit} left`;
 }
+
+// The "Quick add" buttons on the empty fridge: one click adds the grocery
+// with a usual quantity; the expiration date comes from the category's shelf life.
+export const QUICK_ADD = [
+  { name: 'Milk', category: 'dairy', unit: 'L', quantity: 1 },
+  { name: 'Eggs', category: 'other', unit: 'pcs', quantity: 10 },
+  { name: 'Bread', category: 'bakery', unit: 'pcs', quantity: 1 },
+  { name: 'Bananas', category: 'produce', unit: 'pcs', quantity: 6 },
+  { name: 'Chicken', category: 'meat', unit: 'kg', quantity: 1 },
+  { name: 'Yogurt', category: 'dairy', unit: 'pcs', quantity: 4 },
+  { name: 'Tomatoes', category: 'produce', unit: 'pcs', quantity: 5 },
+  { name: 'Cheese', category: 'dairy', unit: 'pcs', quantity: 1 }
+];

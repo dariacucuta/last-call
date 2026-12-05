@@ -37,6 +37,13 @@ Built as a project for the Web Technologies course, with React + Vite (SPA, PWA)
   (😄 fresh, 😬 expiring soon, 😱 expires today, 👻 expired), a freshness bar that shrinks, and buttons for
   **Use 1**, **Used it all**, **Tossed it**, **Edit** and **Delete**. Filter chips: All / Expiring soon /
   Expired / Finished.
+- **Empty fridge? Start in one click.** A new user sees **🧺 Fill with sample groceries**, which adds 8 sample
+  groceries in every state (fresh, expiring soon, expires today, expired, finished) plus some usage history, so
+  the shopping list and the Rescue Report have something to show right away. It only adds, it never deletes.
+  Next to it, **Quick add** buttons (Milk, Eggs, Bread, Bananas, Chicken, Yogurt, Tomatoes, Cheese) add a common
+  grocery with a usual quantity and the category's typical expiration date.
+
+  ![The empty fridge with the sample and quick add buttons](docs/screenshots/fridge-empty-desktop.png)
 - **Add grocery.** Choosing a category fills in a typical shelf life (dairy 7 days, bakery 4, produce 5,
   meat 3, frozen 90, pantry 180). You can still change the date.
 - **🛒 What should I buy?** A shopping list with a reason for every item ("Expired", "Expires in 2 days",
@@ -67,7 +74,7 @@ default options. Check the version in PowerShell with `node -v`.
    ```powershell
    npm install
    ```
-3. **Load the demo data.** This creates the holder `demo` with 11 groceries in every state, plus usage history.
+3. **Load the demo data.** This creates the holder `demo` with 8 groceries in every state, plus usage history.
    It **deletes the existing data** first.
    ```powershell
    npm run seed
@@ -278,6 +285,7 @@ Every endpoint is documented in [`server/openapi.yaml`](server/openapi.yaml) and
 | PATCH | `/api/me` | Change `reminderDaysBefore` | 200 |
 | GET | `/api/groceries?status=expired` | My groceries, most urgent first (optional filter) | 200, or 204 if empty |
 | POST | `/api/groceries` | Add a grocery | 201 + `Location` |
+| POST | `/api/groceries/samples` | 🧺 Fill with sample groceries (adds 8 + history, deletes nothing) | 201 + `Location` |
 | GET | `/api/groceries/:id` | One grocery | 200 |
 | PATCH | `/api/groceries/:id` | Change some fields | 200 |
 | DELETE | `/api/groceries/:id` | Delete a grocery | 204 |
@@ -329,8 +337,8 @@ last-call/
 │  ├─ models/              one file per model, associations in index.js
 │  ├─ routes/              sessions, me, groceries, shoppingList, stats, push
 │  ├─ middleware/          auth.js (Bearer token), errors.js (400/404/500)
-│  ├─ services/            business logic: shoppingList, stats, dailyCheck, push, freshness, dates
-│  ├─ scripts/             seed.js, dailyCheck.js, generateVapidKeys.js
+│  ├─ services/            business logic: shoppingList, stats, dailyCheck, push, freshness, sampleData, dates
+│  ├─ scripts/             seed.js (uses services/sampleData.js), dailyCheck.js, generateVapidKeys.js
 │  └─ tests/               node:test tests
 ├─ client/                 React + Vite SPA
 │  ├─ public/              sw.js (service worker), manifest.webmanifest, icons
@@ -339,7 +347,7 @@ last-call/
 │     ├─ api.js            every fetch call in one place
 │     ├─ hooks/            useLocalStorage
 │     ├─ pages/            Login, Fridge, ShoppingList, Report, Settings
-│     ├─ components/       GroceryCard, GroceryForm, Modal, Toast, NavBar...
+│     ├─ components/       GroceryCard, GroceryForm, FridgeStarter, Modal, Toast, NavBar...
 │     ├─ utils/            dates, groceries, push, clipboard, randomName
 │     └─ styles.css        all the styles
 └─ docs/screenshots/

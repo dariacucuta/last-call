@@ -8,6 +8,7 @@ const express = require('express');
 const { sequelize, Grocery, UsageEvent } = require('../models');
 const { describeGrocery, compareByUrgency, STATUS_ORDER } = require('../services/freshness');
 const { createGrocery, toQuantity } = require('../services/groceries');
+const { addSampleData } = require('../services/sampleData');
 const { today } = require('../services/dates');
 
 const router = express.Router();
@@ -60,6 +61,20 @@ router.post('/', async (req, res) => {
   res.status(201)
     .location(`/api/groceries/${grocery.id}`)
     .json(describeGrocery(grocery, req.holder.reminderDaysBefore));
+});
+
+// POST /api/groceries/samples   (no body)
+// The "🧺 Fill with sample groceries" button on the empty fridge: adds ~8 sample
+// groceries in every state + some history, so Shopping and Report have something
+// to show right away. It only ADDS, it never deletes what the holder already has.
+router.post('/samples', async (req, res) => {
+  const { groceries, events } = await addSampleData(req.holder.id);
+  res.status(201)
+    .location('/api/groceries')
+    .json({
+      groceries: groceries.map((grocery) => describeGrocery(grocery, req.holder.reminderDaysBefore)).sort(compareByUrgency),
+      usageEvents: events
+    });
 });
 
 // GET /api/groceries/:id

@@ -8,11 +8,13 @@ import GroceryForm from '../components/GroceryForm';
 import FilterChips from '../components/FilterChips';
 import Modal from '../components/Modal';
 import EmptyState from '../components/EmptyState';
-import { emojiFor, formatNumber } from '../utils/groceries';
+import FridgeStarter from '../components/FridgeStarter';
+import { CATEGORIES, emojiFor, formatNumber } from '../utils/groceries';
+import { addDays, today } from '../utils/dates';
 
 // What to say when a filter shows nothing
 const EMPTY_MESSAGES = {
-  all: { emoji: '🧊', title: 'Your fridge is empty. Suspiciously clean.', text: 'Add your first grocery with the button above.' },
+  all: { emoji: '🧊', title: 'Your fridge is empty. Suspiciously clean.', text: 'Add your first grocery with the button above, or start in one click:' },
   expiring: { emoji: '😎', title: 'Nothing is about to expire.', text: 'Your food is living its best life.' },
   expired: { emoji: '🌱', title: 'No expired food.', text: 'Nature is healing.' },
   finished: { emoji: '🍽️', title: 'Nothing finished yet.', text: 'Use something up and it will show here.' }
@@ -54,6 +56,34 @@ function FridgePage() {
       });
       showToast(`${emojiFor(grocery.name, grocery.category)} ${grocery.name} added to your fridge.`, 'success');
       setIsAdding(false);
+      loadGroceries();
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
+  }
+
+  // "🧺 Fill with sample groceries" on the empty fridge
+  async function handleFillSamples() {
+    try {
+      const { groceries: added } = await api.addSampleGroceries();
+      showToast(`🧺 ${added.length} sample groceries added. Check Shopping and Report too!`, 'success');
+      loadGroceries();
+    } catch (error) {
+      showToast(error.message, 'error');
+    }
+  }
+
+  // "Quick add" buttons: usual quantity, expiration date from the category's shelf life
+  async function handleQuickAdd(item) {
+    try {
+      const grocery = await api.createGrocery({
+        name: item.name,
+        historicQuantity: item.quantity,
+        unit: item.unit,
+        category: item.category,
+        expirationDate: addDays(today(), CATEGORIES[item.category].shelfLifeDays)
+      });
+      showToast(`${emojiFor(grocery.name, grocery.category)} ${grocery.name} added to your fridge.`, 'success');
       loadGroceries();
     } catch (error) {
       showToast(error.message, 'error');
@@ -127,7 +157,10 @@ function FridgePage() {
       {loading ? (
         <p className="loading">Opening the fridge…</p>
       ) : groceries.length === 0 ? (
-        <EmptyState emoji={empty.emoji} title={empty.title}>{empty.text}</EmptyState>
+        <EmptyState emoji={empty.emoji} title={empty.title}>
+          {empty.text}
+          {filter === null && <FridgeStarter onFillSamples={handleFillSamples} onQuickAdd={handleQuickAdd} />}
+        </EmptyState>
       ) : (
         <div className="card-grid">
           {groceries.map((grocery) => (

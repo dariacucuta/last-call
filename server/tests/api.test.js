@@ -285,3 +285,49 @@ test('GET /api/stats counts this holder\'s usage only', async () => {
   assert.equal(other.body.mostWasted, null);
   assert.equal((await api('GET', '/api/stats')).status, 401);
 });
+
+test('POST /api/groceries/samples fills an empty fridge with every state + history', async () => {
+  const token = await login('new-to-the-app');
+  assert.equal((await api('GET', '/api/groceries', undefined, token)).status, 204);
+
+  const samples = await api('POST', '/api/groceries/samples', undefined, token);
+  assert.equal(samples.status, 201);
+  assert.equal(samples.location, '/api/groceries');
+  assert.equal(samples.body.groceries.length, 8);
+  assert.ok(samples.body.usageEvents > 8);
+
+  // every freshness state is there, dates relative to today
+  const statuses = new Set(samples.body.groceries.map((grocery) => grocery.status));
+  for (const status of ['fresh', 'soon', 'today', 'expired', 'finished']) {
+    assert.ok(statuses.has(status), `missing a "${status}" sample`);
+  }
+  const milk = samples.body.groceries.find((grocery) => grocery.name === 'Milk');
+  assert.equal(milk.expirationDate, addDays(today(), 1));
+
+  // the shopping list has suggestions right away, including predictions from the history
+  const list = await api('GET', '/api/shopping-list', undefined, token);
+  assert.equal(list.status, 200);
+  const reasons = new Set(list.body.map((item) => item.reason));
+  for (const reason of ['EXPIRED', 'EXPIRES_SOON', 'RAN_OUT', 'PREDICTED']) {
+    assert.ok(reasons.has(reason), `no ${reason} suggestion`);
+  }
+
+  // and the Rescue Report has numbers
+  const stats = await api('GET', '/api/stats', undefined, token);
+  assert.ok(stats.body.lastSevenDays.some((day) => day.used > 0));
+  assert.deepEqual(stats.body.mostWasted, { name: 'Lettuce', times: 2 });
+});
+
+test('POST /api/groceries/samples only adds, never deletes, and is private', async () => {
+  const token = await login('sample-adder');
+  await api('POST', '/api/groceries', milk(), token);
+  const samples = await api('POST', '/api/groceries/samples', undefined, token);
+  assert.equal(samples.status, 201);
+
+  const all = await api('GET', '/api/groceries', undefined, token);
+  assert.equal(all.body.length, 9); // my milk + 8 samples
+
+  // another holder's fridge is untouched
+  assert.equal((await api('GET', '/api/groceries', undefined, await login('sample-neighbour'))).status, 204);
+  assert.equal((await api('POST', '/api/groceries/samples')).status, 401);
+});

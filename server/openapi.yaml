@@ -309,6 +309,36 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /api/groceries/samples:
+    post:
+      tags: [Groceries]
+      summary: Fill my fridge with sample groceries (the "🧺 Fill with sample groceries" button)
+      description: |
+        Adds 8 sample groceries in every state (fresh, expiring soon, expires today, expired, finished),
+        with dates relative to today, plus usage history (purchases, used, wasted), so the shopping list
+        and the Rescue Report have something to show right away. No request body.
+        It only ADDS: nothing the holder already has is deleted.
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location:
+              schema: { type: string, example: /api/groceries }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  groceries:
+                    type: array
+                    description: The groceries that were added, most urgent first
+                    items: { $ref: '#/components/schemas/Grocery' }
+                  usageEvents:
+                    type: integer
+                    description: How many history events were added
+                    example: 32
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /api/groceries/{id}:
     parameters:
       - $ref: '#/components/parameters/GroceryId'

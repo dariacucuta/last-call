@@ -76,7 +76,7 @@ Toate celelalte acțiuni urmează același tipar: **componentă → api.js → E
 | `middleware/errors.js` | Transformă erorile în răspunsuri clare: validare Sequelize → **400**, rută necunoscută → **404**, orice altceva → **500**. |
 | `routes/sessions.js` | Login (`POST /api/sessions`) și logout (`DELETE /api/sessions/current`). |
 | `routes/me.js` | Profilul utilizatorului și setarea `reminderDaysBefore`. |
-| `routes/groceries.js` | CRUD complet pentru alimente + „use/waste” (`/usages`). Aici e regula „vezi doar ale tale”. |
+| `routes/groceries.js` | CRUD complet pentru alimente + „use/waste” (`/usages`) + `POST /api/groceries/samples` (butonul „🧺 Fill with sample groceries”). Aici e regula „vezi doar ale tale”. |
 | `routes/shoppingList.js` | Lista de cumpărături, „Remove suggestion” și „Bought it”. |
 | `routes/stats.js` | Cifrele pentru Rescue Report. |
 | `routes/push.js` | Abonarea la notificări, notificarea de test și „Run daily check now”. |
@@ -86,8 +86,9 @@ Toate celelalte acțiuni urmează același tipar: **componentă → api.js → E
 | `services/push.js` | Trimite efectiv notificarea cu biblioteca `web-push` și șterge abonamentele moarte (404/410). |
 | `services/freshness.js` | Decide starea unui aliment: `fresh`, `soon`, `today`, `expired`, `finished`. Nu se salvează în baza de date, fiindcă se schimbă în fiecare zi. |
 | `services/groceries.js` | Crearea unui aliment (folosită și de „Add grocery”, și de „Bought it”): salvează alimentul + evenimentul `RESTOCKED`. |
+| `services/sampleData.js` | **Datele exemplu**: 8 alimente în toate stările (proaspete, expiră curând, expiră azi, expirat, terminat) + istoric (Bananas, Coffee, Lettuce...). Datele sunt calculate față de **azi**, deci arată la fel în orice zi. Le folosesc trei locuri: butonul „🧺 Fill with sample groceries”, `npm run seed` și pornirea serverului pe o bază goală (creează utilizatorul `demo`). Doar **adaugă**, nu șterge nimic, și salvează totul într-o tranzacție. |
 | `services/dates.js` | Calcule cu date `'YYYY-MM-DD'`: azi, +N zile, câte zile între două date. |
-| `scripts/seed.js` | `npm run seed`: golește baza de date și pune datele demo (utilizatorul `demo`). |
+| `scripts/seed.js` | `npm run seed`: golește baza de date și pune datele demo (utilizatorul `demo`, cu datele din `services/sampleData.js`). |
 | `scripts/dailyCheck.js` | `npm run check`: rulează verificarea zilnică de mână. |
 | `scripts/generateVapidKeys.js` | Creează cheile VAPID în `server/.env` (rulează automat după `npm install`). |
 | `openapi.yaml` | Documentația API-ului (OpenAPI 3), afișată de Swagger UI la `/api-docs`. |
@@ -109,6 +110,7 @@ Toate celelalte acțiuni urmează același tipar: **componentă → api.js → E
 | `src/pages/ReportPage.jsx` | Rescue Report, cu graficul de bare făcut doar din CSS. |
 | `src/pages/SettingsPage.jsx` | Activarea notificărilor, test, „Run daily check now”, setarea de zile. |
 | `src/components/GroceryCard.jsx` | Un card: emoji, nume, „2 of 6 left”, fața de prospețime, bara, butoanele. |
+| `src/components/FridgeStarter.jsx` | Apare doar când frigiderul e gol: butonul „🧺 Fill with sample groceries” și butoanele **Quick add** (Milk, Eggs, Bread...). Un click la Quick add adaugă alimentul cu o cantitate obișnuită și cu data de expirare tipică pentru categoria lui (lista e în `src/utils/groceries.js`, `QUICK_ADD`). |
 | `src/components/GroceryForm.jsx` | Formularul de adăugare/editare. Alegerea categoriei completează automat data de expirare. |
 | `src/components/Toast.jsx` | Mesajele mici de jos, distribuite prin **Context** (`useContext`), ca orice componentă să le poată folosi. |
 | `src/components/Modal.jsx`, `NavBar.jsx`, `FilterChips.jsx`, `EmptyState.jsx` | Fereastra pop-up, bara de navigare, butoanele de filtru, mesajele pentru liste goale. |
