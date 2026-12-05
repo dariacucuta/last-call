@@ -13,6 +13,7 @@ const Grocery = sequelize.define('Grocery', {
     type: DataTypes.STRING,
     allowNull: false,
     validate: {
+      notNull: { msg: 'Name is required' },
       notEmpty: { msg: 'Name cannot be empty' }
     }
   },
@@ -21,6 +22,7 @@ const Grocery = sequelize.define('Grocery', {
     type: DataTypes.FLOAT, // FLOAT because units like kg or L can be 0.5
     allowNull: false,
     validate: {
+      notNull: { msg: 'historicQuantity is required' },
       isFloat: { msg: 'historicQuantity must be a number' },
       min: { args: [0], msg: 'historicQuantity cannot be negative' }
     }
@@ -30,6 +32,7 @@ const Grocery = sequelize.define('Grocery', {
     type: DataTypes.FLOAT,
     allowNull: false,
     validate: {
+      notNull: { msg: 'availableQuantity is required' },
       isFloat: { msg: 'availableQuantity must be a number' },
       min: { args: [0], msg: 'availableQuantity cannot be negative' }
     }
@@ -38,6 +41,7 @@ const Grocery = sequelize.define('Grocery', {
     type: DataTypes.DATEONLY, // only the day, no time: 'YYYY-MM-DD'
     allowNull: false,
     validate: {
+      notNull: { msg: 'expirationDate is required' },
       isDate: { msg: 'expirationDate must be a valid date (YYYY-MM-DD)' }
     }
   },

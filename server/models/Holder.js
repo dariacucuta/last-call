@@ -13,6 +13,7 @@ const Holder = sequelize.define('Holder', {
     allowNull: false,
     unique: true,
     validate: {
+      notNull: { msg: 'Username is required' },
       notEmpty: { msg: 'Username cannot be empty' },
       len: { args: [2, 40], msg: 'Username must have between 2 and 40 characters' },
       is: { args: /^[a-z0-9-]+$/i, msg: 'Username can only contain letters, digits and dashes' }

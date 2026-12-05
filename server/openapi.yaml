@@ -1,0 +1,349 @@
+openapi: 3.0.3
+info:
+  title: Last Call API
+  version: 1.0.0
+  description: |
+    REST API of **Last Call**, a grocery manager that won't let food go to waste.
+
+    **How to try it here:**
+    1. Open `POST /api/sessions`, click *Try it out*, send `{ "username": "demo" }`.
+    2. Copy the `token` from the response.
+    3. Click the green **Authorize** button (top right), paste the token, click *Authorize*.
+    4. Now every private endpoint works.
+servers:
+  - url: /
+tags:
+  - name: Sessions
+    description: Log in (username only) and log out
+  - name: Me
+    description: The logged-in holder
+  - name: Groceries
+    description: The holder's groceries
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: The token returned by POST /api/sessions
+
+  parameters:
+    GroceryId:
+      name: id
+      in: path
+      required: true
+      description: The grocery's UUID
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequest:
+      description: Invalid input
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Missing or invalid token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Not found (or it belongs to another holder)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Name cannot be empty
+        errors:
+          type: array
+          description: Only for validation errors, one entry per invalid field
+          items:
+            type: object
+            properties:
+              field: { type: string, example: name }
+              message: { type: string, example: Name cannot be empty }
+
+    Holder:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string, example: brave-avocado-42 }
+        reminderDaysBefore: { type: integer, example: 2, minimum: 0, maximum: 30 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    Session:
+      type: object
+      properties:
+        token:
+          type: string
+          example: 3f9c2a...e1
+        holder:
+          $ref: '#/components/schemas/Holder'
+        isNewHolder:
+          type: boolean
+          description: true if this username was just created
+
+    Unit:
+      type: string
+      enum: [pcs, L, kg, g]
+    Category:
+      type: string
+      enum: [dairy, produce, bakery, meat, pantry, frozen, other]
+
+    Grocery:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: Milk }
+        historicQuantity:
+          type: number
+          example: 2
+          description: How many were bought in this batch (never changes)
+        availableQuantity:
+          type: number
+          example: 1
+          description: How many are left
+        unit: { $ref: '#/components/schemas/Unit' }
+        category: { $ref: '#/components/schemas/Category' }
+        expirationDate: { type: string, format: date, example: '2026-12-10' }
+        holderId: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        status:
+          type: string
+          enum: [expired, today, soon, fresh, finished]
+          description: Computed from today's date and the holder's reminderDaysBefore (not stored)
+        daysLeft:
+          type: integer
+          example: 3
+          description: Days until the expiration date (negative = expired)
+
+    NewGrocery:
+      type: object
+      required: [name, historicQuantity, expirationDate]
+      properties:
+        name: { type: string, example: Milk }
+        historicQuantity: { type: number, example: 2, minimum: 0 }
+        unit: { $ref: '#/components/schemas/Unit' }
+        category: { $ref: '#/components/schemas/Category' }
+        expirationDate: { type: string, format: date, example: '2026-12-10' }
+
+    GroceryChanges:
+      type: object
+      description: Send only the fields you want to change. historicQuantity cannot change.
+      properties:
+        name: { type: string, example: Oat milk }
+        availableQuantity: { type: number, example: 1 }
+        unit: { $ref: '#/components/schemas/Unit' }
+        category: { $ref: '#/components/schemas/Category' }
+        expirationDate: { type: string, format: date, example: '2026-12-12' }
+
+    UsageEvent:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        holderId: { type: string, format: uuid }
+        groceryName: { type: string, example: Milk }
+        type: { type: string, enum: [USED, WASTED, RESTOCKED] }
+        quantity: { type: number, example: 1 }
+        date: { type: string, format: date }
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/sessions:
+    post:
+      tags: [Sessions]
+      summary: Log in (creates the holder if the username is new)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username]
+              properties:
+                username:
+                  type: string
+                  example: demo
+                  description: 2-40 characters, letters, digits and dashes
+      responses:
+        '201':
+          description: Session created
+          headers:
+            Location:
+              schema: { type: string, example: /api/sessions/current }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /api/sessions/current:
+    delete:
+      tags: [Sessions]
+      summary: Log out (the token stops working)
+      responses:
+        '204': { description: Logged out }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/me:
+    get:
+      tags: [Me]
+      summary: The logged-in holder
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Holder' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      tags: [Me]
+      summary: Change the reminder setting
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reminderDaysBefore]
+              properties:
+                reminderDaysBefore: { type: integer, example: 3 }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Holder' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/groceries:
+    get:
+      tags: [Groceries]
+      summary: List my groceries, most urgent first
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filter by status. "expiring" means soon + today.
+          schema:
+            type: string
+            enum: [fresh, soon, today, expired, finished, expiring]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Grocery' }
+        '204': { description: No groceries (empty list) }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Groceries]
+      summary: Add a grocery (also logs a RESTOCKED event)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewGrocery' }
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location:
+              schema: { type: string, example: /api/groceries/0b6f3c1e-1234-4c3a-9f00-aa11bb22cc33 }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Grocery' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/groceries/{id}:
+    parameters:
+      - $ref: '#/components/parameters/GroceryId'
+    get:
+      tags: [Groceries]
+      summary: One grocery
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Grocery' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Groceries]
+      summary: Change some fields of a grocery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GroceryChanges' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Grocery' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Groceries]
+      summary: Delete a grocery
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/groceries/{id}/usages:
+    parameters:
+      - $ref: '#/components/parameters/GroceryId'
+    post:
+      tags: [Groceries]
+      summary: Use or waste some of a grocery
+      description: Lowers availableQuantity and logs a USED or WASTED event.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { type: string, enum: [USED, WASTED] }
+                quantity: { type: number, example: 1, default: 1 }
+      responses:
+        '201':
+          description: Usage recorded. Location points to the changed grocery.
+          headers:
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  usage: { $ref: '#/components/schemas/UsageEvent' }
+                  grocery: { $ref: '#/components/schemas/Grocery' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }

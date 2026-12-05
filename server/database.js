@@ -5,7 +5,8 @@ const { Sequelize } = require('sequelize');
 
 const sequelize = new Sequelize({
   dialect: 'sqlite',
-  storage: path.join(__dirname, 'database.sqlite'),
+  // Tests set DB_STORAGE=':memory:' so they never touch the real database file
+  storage: process.env.DB_STORAGE || path.join(__dirname, 'database.sqlite'),
   logging: false // set to console.log to see the SQL that Sequelize generates
 });
 
