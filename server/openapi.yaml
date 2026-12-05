@@ -19,6 +19,8 @@ tags:
     description: The logged-in holder
   - name: Groceries
     description: The holder's groceries
+  - name: Shopping list
+    description: What to buy, and why
 
 components:
   securitySchemes:
@@ -158,6 +160,34 @@ components:
         type: { type: string, enum: [USED, WASTED, RESTOCKED] }
         quantity: { type: number, example: 1 }
         date: { type: string, format: date }
+
+    ShoppingListItem:
+      type: object
+      properties:
+        name: { type: string, example: Milk }
+        unit: { $ref: '#/components/schemas/Unit' }
+        category: { $ref: '#/components/schemas/Category' }
+        reason:
+          type: string
+          enum: [EXPIRED, EXPIRES_SOON, RAN_OUT, PREDICTED]
+        label:
+          type: string
+          example: Expires in 2 days
+        daysLeft:
+          type: integer
+          description: Only for EXPIRED and EXPIRES_SOON
+        everyDays:
+          type: integer
+          description: Only for PREDICTED (average days between purchases)
+
+    Dismissal:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        holderId: { type: string, format: uuid }
+        groceryName: { type: string, example: Milk }
+        reason: { type: string, enum: [EXPIRED, EXPIRES_SOON, RAN_OUT, PREDICTED] }
+        dismissedAt: { type: string, format: date-time }
 
 security:
   - bearerAuth: []
@@ -347,3 +377,77 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/shopping-list:
+    get:
+      tags: [Shopping list]
+      summary: What should I buy? (most urgent first)
+      description: |
+        Suggests names that are expired, expire within reminderDaysBefore, ran out,
+        or were bought at least twice and are not at home (predicted).
+        Names are merged ignoring case. Dismissed items are hidden while the reason stays the same.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ShoppingListItem' }
+        '204': { description: Nothing to buy (empty list) }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/shopping-list/dismissals:
+    post:
+      tags: [Shopping list]
+      summary: Remove a suggestion (hidden until its reason changes or you buy it again)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [groceryName, reason]
+              properties:
+                groceryName: { type: string, example: Milk }
+                reason: { type: string, enum: [EXPIRED, EXPIRES_SOON, RAN_OUT, PREDICTED] }
+      responses:
+        '201':
+          description: Dismissed
+          headers:
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dismissal' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/shopping-list/purchases:
+    post:
+      tags: [Shopping list]
+      summary: Bought it - creates a new grocery and logs RESTOCKED
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, quantity, expirationDate]
+              properties:
+                name: { type: string, example: Milk }
+                quantity: { type: number, example: 2 }
+                unit: { $ref: '#/components/schemas/Unit' }
+                category: { $ref: '#/components/schemas/Category' }
+                expirationDate: { type: string, format: date, example: '2026-12-12' }
+      responses:
+        '201':
+          description: The new grocery
+          headers:
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Grocery' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }

@@ -56,5 +56,10 @@ export const api = {
   createGrocery: (grocery) => request('POST', '/api/groceries', grocery),
   updateGrocery: (id, changes) => request('PATCH', `/api/groceries/${id}`, changes),
   deleteGrocery: (id) => request('DELETE', `/api/groceries/${id}`),
-  addUsage: (id, type, quantity) => request('POST', `/api/groceries/${id}/usages`, { type, quantity })
+  addUsage: (id, type, quantity) => request('POST', `/api/groceries/${id}/usages`, { type, quantity }),
+
+  // shopping list
+  getShoppingList: () => request('GET', '/api/shopping-list'),
+  dismissSuggestion: (groceryName, reason) => request('POST', '/api/shopping-list/dismissals', { groceryName, reason }),
+  buyGrocery: (grocery) => request('POST', '/api/shopping-list/purchases', grocery)
 };

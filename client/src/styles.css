@@ -423,6 +423,71 @@ button:disabled {
 }
 .text-button:hover { background: rgba(0, 0, 0, 0.06); color: var(--text); }
 
+/* ---------- 7b. Shopping list ---------- */
+.shopping-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* each item looks like a strip of paper stuck on the fridge */
+.shopping-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 1rem;
+  background: var(--surface);
+  border-radius: var(--radius);
+  border-left: 6px solid #f0d77a;
+  box-shadow: var(--shadow);
+}
+
+.shopping-emoji { font-size: 1.8rem; }
+
+.shopping-info {
+  flex: 1;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.shopping-name {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.shopping-actions {
+  display: flex;
+  gap: 0.4rem;
+  width: 100%;                    /* phones: a full-width row under the name */
+}
+
+.shopping-actions .button { flex: 1; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* dark text on light backgrounds: good contrast */
+.badge-expired   { background: #efe4f7; color: #55307a; }
+.badge-soon      { background: #fff0c7; color: #6b4a00; }
+.badge-ran-out   { background: #ece8e1; color: #4d463d; }
+.badge-predicted { background: #dff0f5; color: #1d5466; }
+
+.hide-on-small { display: none; }
+
 /* ---------- 8. Empty states ---------- */
 .empty-state {
   text-align: center;
@@ -592,6 +657,9 @@ select:focus-visible {
 /* ---------- 12. Bigger screens ---------- */
 @media (min-width: 600px) {
   .card-grid { grid-template-columns: repeat(2, 1fr); }
+  .hide-on-small { display: inline; }
+  .shopping-actions { width: auto; margin-left: auto; }
+  .shopping-actions .button { flex: none; }
   .username { display: inline; }
   .login-input-row { flex-direction: row; }
   .login-input-row input { flex: 1; }

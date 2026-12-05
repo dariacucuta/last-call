@@ -212,3 +212,57 @@ test('unknown API routes return 404 and broken JSON returns 400', async () => {
   });
   assert.equal(response.status, 400);
 });
+
+test('shopping list: suggestions, dismissals and purchases', async () => {
+  const token = await login('shopper');
+
+  // empty fridge, no history -> 204
+  assert.equal((await api('GET', '/api/shopping-list', undefined, token)).status, 204);
+
+  const bread = await api('POST', '/api/groceries', {
+    name: 'Bread', historicQuantity: 1, category: 'bakery', expirationDate: addDays(today(), -1)
+  }, token);
+  await api('POST', '/api/groceries', { name: 'Milk', historicQuantity: 1, unit: 'L', expirationDate: addDays(today(), 1) }, token);
+
+  const list = await api('GET', '/api/shopping-list', undefined, token);
+  assert.equal(list.status, 200);
+  assert.deepEqual(list.body.map((item) => [item.name, item.label]), [['Bread', 'Expired'], ['Milk', 'Expires tomorrow']]);
+
+  // dismiss Milk
+  const dismissed = await api('POST', '/api/shopping-list/dismissals', { groceryName: 'Milk', reason: 'EXPIRES_SOON' }, token);
+  assert.equal(dismissed.status, 201);
+  assert.ok(dismissed.location.startsWith('/api/shopping-list/dismissals/'));
+  const afterDismiss = await api('GET', '/api/shopping-list', undefined, token);
+  assert.deepEqual(afterDismiss.body.map((item) => item.name), ['Bread']);
+
+  // bad dismissal input
+  assert.equal((await api('POST', '/api/shopping-list/dismissals', { groceryName: 'Milk', reason: 'BORED' }, token)).status, 400);
+  assert.equal((await api('POST', '/api/shopping-list/dismissals', { groceryName: '', reason: 'RAN_OUT' }, token)).status, 400);
+
+  // buy fresh bread -> Bread disappears, a new grocery exists
+  const purchase = await api('POST', '/api/shopping-list/purchases', {
+    name: 'Bread', quantity: 1, unit: 'pcs', category: 'bakery', expirationDate: addDays(today(), 4)
+  }, token);
+  assert.equal(purchase.status, 201);
+  assert.equal(purchase.location, `/api/groceries/${purchase.body.id}`);
+  assert.notEqual(purchase.body.id, bread.body.id);
+  assert.equal(purchase.body.availableQuantity, 1);
+  assert.equal((await api('GET', '/api/shopping-list', undefined, token)).status, 204);
+
+  // bread was bought twice now -> once it runs out it is suggested again
+  await api('POST', `${purchase.location}/usages`, { type: 'USED', quantity: 1 }, token);
+  await api('DELETE', bread.location, undefined, token);
+  const ranOut = await api('GET', '/api/shopping-list', undefined, token);
+  assert.deepEqual(ranOut.body.map((item) => [item.name, item.reason]), [['Bread', 'RAN_OUT']]);
+
+  // invalid purchase -> 400
+  assert.equal((await api('POST', '/api/shopping-list/purchases', { name: 'X' }, token)).status, 400);
+});
+
+test('shopping list is private to each holder', async () => {
+  const a = await login('list-owner');
+  const b = await login('list-stranger');
+  await api('POST', '/api/groceries', { name: 'Caviar', historicQuantity: 1, expirationDate: addDays(today(), -2) }, a);
+  assert.equal((await api('GET', '/api/shopping-list', undefined, a)).body[0].name, 'Caviar');
+  assert.equal((await api('GET', '/api/shopping-list', undefined, b)).status, 204);
+});

@@ -8,6 +8,7 @@ import { ToastProvider } from './components/Toast';
 import NavBar from './components/NavBar';
 import LoginPage from './pages/LoginPage';
 import FridgePage from './pages/FridgePage';
+import ShoppingListPage from './pages/ShoppingListPage';
 import EmptyState from './components/EmptyState';
 
 // Shown for the pages that come in the next phases
@@ -32,7 +33,7 @@ function LoggedInApp({ onLogout }) {
       <NavBar username={holder?.username} onLogout={onLogout} />
       <Routes>
         <Route path="/" element={<FridgePage />} />
-        <Route path="/shopping-list" element={<ComingSoon />} />
+        <Route path="/shopping-list" element={<ShoppingListPage />} />
         <Route path="/report" element={<ComingSoon />} />
         <Route path="/settings" element={<ComingSoon />} />
         <Route path="*" element={<Navigate to="/" replace />} />

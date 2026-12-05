@@ -12,6 +12,7 @@ const { notFound, errorHandler } = require('./middleware/errors');
 const sessionsRouter = require('./routes/sessions');
 const meRouter = require('./routes/me');
 const groceriesRouter = require('./routes/groceries');
+const shoppingListRouter = require('./routes/shoppingList');
 
 const app = express();
 
@@ -33,6 +34,7 @@ app.use('/api/sessions', sessionsRouter);
 // Private routes: authenticate runs first and sets req.holder
 app.use('/api/me', authenticate, meRouter);
 app.use('/api/groceries', authenticate, groceriesRouter);
+app.use('/api/shopping-list', authenticate, shoppingListRouter);
 
 // Unknown /api/... URL -> 404, then the error handler (must be last)
 app.use('/api', notFound);
