@@ -430,3 +430,46 @@ npm start
 ```
 Deschide <http://localhost:3000>: aplicația React e trimisă direct de Express, exact ca pe Render.
 (Fără `DATABASE_URL`, folosește tot fișierul SQLite de pe laptop.)
+
+---
+
+## 11. Plan de demo de 5 minute
+
+Prezentarea se face de pe laptop, cu `npm run dev` și baza de date SQLite.
+Ideea demo-ului: **un utilizator nou** pornește de la un frigider gol și ajunge, în 5 minute, la lista de
+cumpărături, la raport și la o notificare reală.
+
+### Înainte de prezentare (cu 10 minute înainte)
+
+1. `npm test` în terminal: lasă rezultatul pe ecran (`pass 44`, `fail 0`), îl arăți la final.
+2. `npm run dev` și deschide **Chrome sau Edge** la <http://localhost:5173>.
+3. **Permisiunea pentru notificări, o singură dată:** loghează-te cu `demo` → Settings → **Enable notifications**
+   → **Allow** → **🧪 Send test notification**, ca să vezi că notificarea apare. Apoi **Log out**.
+   (Browserul ține minte permisiunea, așa că în demo nu mai apare întrebarea.)
+4. Windows: **Do not disturb** oprit (Settings → System → Notifications).
+5. Pregătește un al doilea tab cu <http://localhost:3000/api-docs>.
+6. Închide alte tab-uri și notificări (e-mail, chat). Zoom în browser 110–125% ca să se vadă din sală.
+
+### Demo-ul, pas cu pas
+
+| Timp | Ce faci | Ce spui |
+|---|---|---|
+| **0:00–0:30** | Ecranul de login. Apeși **🎲 Pick one for me**, apoi intri. | „Last Call ține evidența alimentelor din frigider și te anunță înainte să expire. Login-ul e doar cu username: dacă numele nu există, se creează contul. Serverul îmi dă un token, pe care React îl trimite la fiecare cerere în header-ul `Authorization`.” |
+| **0:30–1:00** | Frigiderul gol. Arăți cu mouse-ul butoanele **Quick add**, apoi apeși **🧺 Fill with sample groceries**. | „Un utilizator nou nu vrea să scrie 10 alimente ca să vadă ce face aplicația. Quick add adaugă dintr-un click un produs cu data tipică pentru categoria lui. Butonul ăsta face un singur `POST /api/groceries/samples`, care pune 8 alimente în toate stările plus istoric, cu datele calculate față de azi, totul într-o tranzacție.” |
+| **1:00–2:00** | **My Fridge.** Arăți ordinea cardurilor, apoi pe **Tomatoes** apeși **Use 1**, pe **Bread** (expirat) apeși **Tossed it**. Apeși filtrul **Expiring soon**, apoi **All**. | „Cardurile sunt ordonate după urgență. Fiecare are o față, un cuvânt și o bară care scade, deci culoarea nu e singurul semnal. Starea nu e salvată în baza de date: se calculează din data de expirare, pentru că se schimbă în fiecare zi. Use 1 și Tossed it scad cantitatea și scriu un eveniment în istoric, iar din istoric vin lista de cumpărături și raportul.” |
+| **2:00–3:00** | Apeși **🛒 What should I buy?** Arăți motivele, apoi la **Bananas** te oprești pe „You buy this about every 6 days”. La un produs apeși **✓ Bought it** → **Save**. | „Fiecare sugestie are un motiv: expirat, expiră curând, s-a terminat sau o predicție. Bananele nu sunt în frigider, dar din istoric aplicația vede că le cumpăr cam la 6 zile. Logica e o funcție pură, `services/shoppingList.js`, testată separat. Bought it creează alimentul în frigider și scoate sugestia din listă.” |
+| **3:00–3:40** | **Report.** Arăți cele trei cifre, seria **0 days** și **Most wasted: Bread**, apoi graficul. | „Raportul s-a schimbat din cauza a ceea ce am făcut acum un minut: pâinea aruncată a resetat seria și a devenit cel mai risipit aliment. Graficul de bare e făcut doar din CSS, fără bibliotecă.” |
+| **3:40–4:25** | **Settings** → **Enable notifications** (merge instant) → **⏰ Run daily check now**. Apare notificarea („Last call for 3 items! 🥑…”). **Dai click pe ea**: se deschide lista de cumpărături. | „În fiecare zi la 09:00, `node-cron` verifică frigiderul fiecărui utilizator și trimite o singură notificare grupată, prin `web-push`, semnată cu cheile VAPID. Service worker-ul o afișează chiar și cu tab-ul închis. Fiecare aliment e anunțat o singură dată pe etapă: dacă mai apăs o dată, nu mai primesc nimic.” |
+| **4:25–5:00** | Tab-ul **/api-docs**: deschizi `POST /api/groceries/samples`. Apoi terminalul cu `pass 44`. | „Toate endpoint-urile sunt documentate în OpenAPI și se pot încerca de aici. Avem 44 de teste automate cu `node:test`: logica, statisticile, notificările și tot API-ul, pe o bază de date în memorie. Pe scurt: React SPA, Express REST, Sequelize cu SQLite. Mulțumesc!” |
+
+### Dacă ceva nu merge (planul B)
+
+| Problemă | Ce faci |
+|---|---|
+| Notificarea nu apare | Spui „Windows o ascunde când e Do not disturb” și arăți mesajul de sub butoane, care spune câte alimente au fost găsite. Apoi mergi mai departe. |
+| Butonul **Fill with sample groceries** nu apare | Frigiderul nu e gol (ai adăugat ceva înainte). Faci **Log out** și intri cu un nume nou, cu 🎲. |
+| Rămâi fără timp | Sari peste filtru și peste Swagger. Lista de cumpărături și notificarea sunt cele mai importante. |
+| „Cannot reach the server” | Serverul s-a oprit: în terminal, `Ctrl+C` și din nou `npm run dev`. |
+
+**De reținut:** nu rula `npm run seed` chiar înainte de demo decât dacă vrei să ștergi tot și să refaci
+utilizatorul `demo`. Demo-ul de mai sus folosește un utilizator nou, deci nu are nevoie de el.
