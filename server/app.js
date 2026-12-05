@@ -14,6 +14,7 @@ const meRouter = require('./routes/me');
 const groceriesRouter = require('./routes/groceries');
 const shoppingListRouter = require('./routes/shoppingList');
 const pushRouter = require('./routes/push');
+const statsRouter = require('./routes/stats');
 
 const app = express();
 
@@ -36,6 +37,7 @@ app.use('/api/sessions', sessionsRouter);
 app.use('/api/me', authenticate, meRouter);
 app.use('/api/groceries', authenticate, groceriesRouter);
 app.use('/api/shopping-list', authenticate, shoppingListRouter);
+app.use('/api/stats', authenticate, statsRouter);
 
 // Push notifications (each route checks the token itself, the public key is public)
 app.use('/api', pushRouter);

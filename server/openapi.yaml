@@ -23,6 +23,8 @@ tags:
     description: What to buy, and why
   - name: Notifications
     description: Push notifications and the daily check
+  - name: Stats
+    description: Numbers for the Rescue Report
 
 components:
   securitySchemes:
@@ -537,4 +539,42 @@ paths:
                   note: { type: string, example: nothing new }
                   title: { type: string }
                   body: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/stats:
+    get:
+      tags: [Stats]
+      summary: Rescue Report numbers
+      description: Counts events (clicks), not quantities. The streak is the number of days since the last WASTED event.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  month:
+                    type: object
+                    properties:
+                      name: { type: string, example: December 2026 }
+                      used: { type: integer, example: 9 }
+                      wasted: { type: integer, example: 2 }
+                      rescueRate: { type: integer, nullable: true, example: 82, description: Percent used in time }
+                  streakDays: { type: integer, example: 3 }
+                  mostWasted:
+                    type: object
+                    nullable: true
+                    properties:
+                      name: { type: string, example: Lettuce }
+                      times: { type: integer, example: 2 }
+                  lastSevenDays:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        date: { type: string, format: date }
+                        label: { type: string, example: Mon }
+                        used: { type: integer }
+                        wasted: { type: integer }
         '401': { $ref: '#/components/responses/Unauthorized' }

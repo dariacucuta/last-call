@@ -533,6 +533,119 @@ code {
 
 .reminder-row input { width: 6rem; }
 
+/* ---------- 7d. Rescue Report ---------- */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 1rem;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.tile-used   { background: var(--accent-light); color: var(--accent-dark); }
+.tile-wasted { background: #efe4f7; color: #55307a; }
+.tile-rate   { background: #fff3c4; color: #4a3b00; grid-column: 1 / -1; }
+
+.stat-number {
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1;
+  font-family: ui-rounded, 'Segoe UI', system-ui, sans-serif;
+}
+
+.stat-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.streak,
+.most-wasted {
+  flex-direction: row;
+  align-items: center;
+  gap: 1rem;
+}
+
+.streak-flame { font-size: 2.5rem; }
+
+/* the CSS bar chart */
+.chart { margin: 0; }
+
+.chart-bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);   /* one column per day */
+  gap: 0.4rem;
+  height: 200px;
+}
+
+/* each day: the two bars on top, the day name underneath */
+.chart-day {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.chart-pair {
+  flex: 1;                        /* takes all the height left above the label */
+  display: flex;
+  align-items: flex-end;          /* bars grow upwards from the bottom line */
+  justify-content: center;
+  gap: 3px;
+  padding-top: 1.25rem;           /* room for the numbers above the bars */
+  border-bottom: 2px solid var(--border);
+}
+
+.chart-bar {
+  position: relative;
+  width: 40%;
+  max-width: 22px;
+  min-height: 2px;
+  border-radius: 6px 6px 0 0;
+  transition: height 0.4s;
+}
+
+.chart-value {
+  position: absolute;
+  top: -1.3rem;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.bar-used   { background: var(--fresh); }
+.bar-wasted { background: var(--expired); }
+
+.chart-label {
+  margin-top: 0.4rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.chart-legend {
+  display: flex;
+  gap: 1.25rem;
+  margin-top: 1rem;
+  font-size: 0.9rem;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
 /* ---------- 8. Empty states ---------- */
 .empty-state {
   text-align: center;
@@ -718,6 +831,9 @@ select:focus-visible {
 
 @media (min-width: 900px) {
   h1 { font-size: 2rem; }
+
+  .stat-grid { grid-template-columns: repeat(3, 1fr); }
+  .tile-rate { grid-column: auto; }
 
   .card-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
 

@@ -32,12 +32,3 @@ export function formatShortDate(dateString) {
   const [year, month, day] = dateString.split('-').map(Number);
   return new Date(year, month - 1, day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
-
-// 3 -> 'in 3 days', 1 -> 'tomorrow', 0 -> 'today', -1 -> 'expired yesterday', -4 -> 'expired 4 days ago'
-export function describeDaysLeft(daysLeft) {
-  if (daysLeft > 1) return `expires in ${daysLeft} days`;
-  if (daysLeft === 1) return 'expires tomorrow';
-  if (daysLeft === 0) return 'expires today';
-  if (daysLeft === -1) return 'expired yesterday';
-  return `expired ${-daysLeft} days ago`;
-}

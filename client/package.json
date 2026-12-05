@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "React SPA for Last Call",
   "private": true,
+  "engines": {
+    "node": ">=22.12"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

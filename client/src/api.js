@@ -67,5 +67,8 @@ export const api = {
   getVapidPublicKey: () => request('GET', '/api/vapid-public-key'),
   savePushSubscription: (subscription) => request('POST', '/api/push-subscriptions', subscription),
   sendTestNotification: () => request('POST', '/api/notifications/test'),
-  runDailyCheck: () => request('POST', '/api/daily-checks')
+  runDailyCheck: () => request('POST', '/api/daily-checks'),
+
+  // stats
+  getStats: () => request('GET', '/api/stats')
 };

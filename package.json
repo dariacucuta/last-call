@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Last Call: a grocery manager that won't let food go to waste",
   "private": true,
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "postinstall": "npm --prefix server install && npm --prefix client install && npm --prefix server run vapid",
     "dev": "concurrently --names api,web --prefix-colors blue,magenta \"npm --prefix server run dev\" \"npm --prefix client run dev\"",

@@ -10,16 +10,7 @@ import LoginPage from './pages/LoginPage';
 import FridgePage from './pages/FridgePage';
 import ShoppingListPage from './pages/ShoppingListPage';
 import SettingsPage from './pages/SettingsPage';
-import EmptyState from './components/EmptyState';
-
-// Shown for the pages that come in the next phases
-function ComingSoon() {
-  return (
-    <main className="page">
-      <EmptyState emoji="🚧" title="Coming soon." />
-    </main>
-  );
-}
+import ReportPage from './pages/ReportPage';
 
 // Everything a logged-in holder sees
 function LoggedInApp({ onLogout }) {
@@ -35,7 +26,7 @@ function LoggedInApp({ onLogout }) {
       <Routes>
         <Route path="/" element={<FridgePage />} />
         <Route path="/shopping-list" element={<ShoppingListPage />} />
-        <Route path="/report" element={<ComingSoon />} />
+        <Route path="/report" element={<ReportPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -266,3 +266,22 @@ test('shopping list is private to each holder', async () => {
   assert.equal((await api('GET', '/api/shopping-list', undefined, a)).body[0].name, 'Caviar');
   assert.equal((await api('GET', '/api/shopping-list', undefined, b)).status, 204);
 });
+
+test('GET /api/stats counts this holder\'s usage only', async () => {
+  const token = await login('stats-fan');
+  const created = await api('POST', '/api/groceries', { name: 'Kale', historicQuantity: 3, expirationDate: addDays(today(), 3) }, token);
+  await api('POST', `${created.location}/usages`, { type: 'USED', quantity: 1 }, token);
+  await api('POST', `${created.location}/usages`, { type: 'WASTED', quantity: 1 }, token);
+
+  const stats = await api('GET', '/api/stats', undefined, token);
+  assert.equal(stats.status, 200);
+  assert.equal(stats.body.month.used, 1);
+  assert.equal(stats.body.month.wasted, 1);
+  assert.equal(stats.body.streakDays, 0);
+  assert.deepEqual(stats.body.mostWasted, { name: 'Kale', times: 1 });
+
+  const other = await api('GET', '/api/stats', undefined, await login('stats-stranger'));
+  assert.equal(other.body.month.used, 0);
+  assert.equal(other.body.mostWasted, null);
+  assert.equal((await api('GET', '/api/stats')).status, 401);
+});

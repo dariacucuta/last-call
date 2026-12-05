@@ -69,7 +69,7 @@ const pastEvents = [
   { groceryName: 'Rice', type: 'USED', quantity: 0.5, date: day(-10) },
   { groceryName: 'Cheddar', type: 'USED', quantity: 1, date: day(-1) },
   { groceryName: 'Yogurt', type: 'USED', quantity: 3, date: day(-2) },
-  { groceryName: 'Yogurt', type: 'WASTED', quantity: 1, date: day(-1) }
+  { groceryName: 'Yogurt', type: 'WASTED', quantity: 1, date: day(-4) }
 ];
 
 async function seed() {
